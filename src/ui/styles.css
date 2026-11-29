@@ -98,7 +98,9 @@ button.primary {
   background: var(--accent); color: var(--on-accent); border: 0; border-radius: 8px; padding: 9px 22px;
   font-weight: 700; cursor: pointer;
 }
-button.primary:hover { filter: brightness(1.08); }
+button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+button.primary:disabled { opacity: .4; cursor: not-allowed; }
+button[hidden] { display: none; }
 button.ghost {
   background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 5px 12px;
   cursor: pointer; font-weight: 600; font-size: 14px;
@@ -131,6 +133,10 @@ kbd { font-size: 12px; border: 1px solid var(--border); border-bottom-width: 2px
 .errors { margin-top: 14px; border: 1px solid var(--error); background: var(--error-soft); border-radius: 10px; padding: 12px 14px; }
 .errors h3 { color: var(--error); }
 .errors ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
+.line-link {
+  border: 0; background: none; padding: 0; color: var(--error); font-weight: 700; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 2px;
+}
 
 /* ---------- output ---------- */
 
@@ -143,6 +149,12 @@ th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-ali
 .program-table tbody tr:hover { background: var(--bg); }
 .program-table tbody tr[aria-selected="true"] { background: var(--data-soft); box-shadow: inset 3px 0 0 var(--data); }
 
+.program-table td { font-size: 13.5px; white-space: nowrap; }
+.program-table .address { color: var(--muted); }
+.program-table .label { color: var(--accent); margin-right: 8px; font-weight: 600; }
+.program-table .binary span { color: var(--seg); margin-right: 3px; letter-spacing: .02em; }
+.program-table .badge { font-family: var(--mono); padding: 1px 8px; }
+
 .asm-output {
   margin: 0; max-height: 540px; overflow: auto; background: var(--code-bg); border: 1px solid var(--border);
   border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.55;
@@ -153,7 +165,7 @@ th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-ali
 .instruction-nav { display: flex; gap: 6px; }
 .instruction-line { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin-bottom: 14px; }
 .instruction-line .asm { font-size: 22px; font-weight: 600; }
-.instruction-line .hex { color: var(--muted); }
+.instruction-line .hex, .instruction-line .canonical { color: var(--muted); }
 .badge { padding: 2px 10px; border-radius: 999px; background: var(--bg); font-size: 13px; font-weight: 600; }
 
 .segments { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 18px; }
@@ -166,3 +178,12 @@ th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-ali
 .check { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); cursor: pointer; }
 .legend { color: var(--muted); font-size: 13px; }
 .diagram svg { display: block; width: 100%; height: auto; }
+
+.signals-table td { font-size: 14px; }
+.signals-table .signal { font-weight: 600; }
+.signals-table .vhdl, .signals-table .meaning { color: var(--muted); }
+.signals-table .value {
+  display: inline-block; min-width: 34px; text-align: center; padding: 2px 10px; border-radius: 6px;
+  font-weight: 700; background: var(--bg); color: var(--muted);
+}
+.signals-table .value.on { background: var(--data-soft); color: var(--data); }

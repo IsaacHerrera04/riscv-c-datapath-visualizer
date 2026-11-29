@@ -49,8 +49,9 @@
       </div>
 
       <div class="editor-actions">
-        <button type="button" class="primary" id="run">Compile</button>
-        <span class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+        <button type="button" class="primary" id="compile">① Compile</button>
+        <button type="button" class="primary" id="assemble" disabled>② Assemble</button>
+        <span class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> = next step</span>
         <span class="status" id="status" role="status"></span>
       </div>
 
@@ -102,6 +103,7 @@
       <div id="instruction-view" hidden>
         <div class="instruction-line">
           <span class="asm mono" id="instruction-asm"></span>
+          <span class="canonical mono" id="instruction-canonical"></span>
           <span class="hex mono" id="instruction-hex"></span>
           <span class="badge" id="instruction-type"></span>
         </div>
