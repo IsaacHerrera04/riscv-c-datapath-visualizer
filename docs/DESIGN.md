@@ -91,8 +91,14 @@ disassemble(fields) // → canonical text, e.g. "sw x5, 0(x0)" (xN names, numeri
 
 // (d) Datapath
 datapath(fields)   // → { signals: { regWrite, memWrite, aluSrc, memToReg, immSrc,
-                   //                branch, branchInvert, aluControl },
-                   //     activeComponents: [...], activeWires: [...] }
+                   //                branch, branchInvert, aluControl, aluOperationName },
+                   //     activeComponents: [...], activeWires: [...], conditionalWires: [...],
+                   //     activeControls: [...],   control lines carrying a 1 (aluControl always)
+                   //     steps: { components, wires, controls, total },   order of the trace
+                   //     labels: { rs1: "rs1 x6", imm: "imm -12", regWrite: "regWrite 1", ... } }
+                   //    labels: one text per label slot of the SVG ("" = nothing to show)
+                   //    returns { error } if the word is not one of the 33 instructions
+                   //    the same file exports DATAPATH_SVG, COMPONENTS, WIRES, CONTROL_SIGNALS
 ```
 
 Example for `sw x5, 0(x0)`:

@@ -78,6 +78,7 @@
     .diagram-controls { display: flex; gap: 14px; align-items: center; margin: -4px 0 12px; }
     .diagram-controls label { color: var(--muted); font-size: 14px; display: flex; gap: 6px; align-items: center; }
     .diagram-controls button { padding: 5px 12px; font-size: 14px; }
+    .diagram-controls input { flex: none; min-width: 0; }
   </style>
 </head>
 <body>
@@ -140,10 +141,9 @@
     import { assemble } from "../../src/assembler/index.js";
     import { decode } from "../../src/decoder/index.js";
     import { INSTRUCTIONS } from "../../src/shared/instructions.js";
-    import { controlSignals, aluControlBits, CONTROL_SIGNALS } from "../../src/datapath/control.js";
-    import { activePaths, COMPONENTS, WIRES } from "../../src/datapath/activity.js";
-    import { DATAPATH_SVG } from "../../src/datapath/svg.js";
-    import { flowSteps } from "../../src/datapath/flow.js";
+    import {
+      datapath, DATAPATH_SVG, COMPONENTS, WIRES, CONTROL_SIGNALS, aluControlBits,
+    } from "../../src/datapath/index.js";
 
     const TYPE_NAMES = { R: "R · register", I: "I · immediate", L: "L · load", S: "S · store", B: "B · branch" };
 
@@ -186,45 +186,40 @@
       $("type").textContent = TYPE_NAMES[decoded.type];
       $("segments").replaceChildren(...decoded.segments.map(segmentElement));
 
-      const signals = controlSignals(decoded);
-      $("signals").replaceChildren(...CONTROL_SIGNALS.map((info) => signalRow(info, signals)));
-
-      const paths = activePaths(decoded);
+      const view = datapath(decoded); // everything about this instruction, in one object
+      $("signals").replaceChildren(...CONTROL_SIGNALS.map((info) => signalRow(info, view.signals)));
       $("components").replaceChildren(...COMPONENTS.map(({ name, vhdlName }) =>
-        chip(name, vhdlName, paths.components.includes(name) ? "on" : "")));
+        chip(name, vhdlName, view.activeComponents.includes(name) ? "on" : "")));
       $("wires").replaceChildren(...WIRES.map(({ name }) =>
-        chip(name, null, paths.wires.includes(name) ? "on" : paths.conditionalWires.includes(name) ? "conditional" : "")));
+        chip(name, null, wireState(view, name) === "active" ? "on" : wireState(view, name))));
 
-      highlight(decoded, signals, paths);
+      highlight(view);
     }
 
-    // ---------- the diagram (step 6.4 will compute the labels inside the datapath module) ----------
+    // ---------- the diagram ----------
 
     $("diagram").innerHTML = DATAPATH_SVG; // inserted once; each instruction only changes classes and text
 
-    function highlight(decoded, signals, paths) {
-      const steps = flowSteps(paths); // when each part receives its value (for the animation)
+    function wireState(view, name) {
+      if (view.activeWires.includes(name)) return "active";
+      return view.conditionalWires.includes(name) ? "conditional" : "";
+    }
+
+    // The page only paints: classes and steps on each part, texts in the label slots.
+    function highlight(view) {
+      const { steps } = view;
       for (const { name } of COMPONENTS) {
-        setState(`comp-${name}`, paths.components.includes(name) ? "active" : "inactive", steps.components[name]);
+        setState(`comp-${name}`, view.activeComponents.includes(name) ? "active" : "inactive", steps.components[name]);
       }
       for (const { name } of WIRES) {
-        const state = paths.wires.includes(name) ? "active"
-          : paths.conditionalWires.includes(name) ? "conditional" : "inactive";
-        setState(`wire-${name}`, state, steps.wires[name]);
+        setState(`wire-${name}`, wireState(view, name) || "inactive", steps.wires[name]);
       }
       for (const { name } of CONTROL_SIGNALS) {
-        const on = name === "aluControl" || signals[name] === 1;
-        setState(`ctrl-${name}`, on ? "active" : "inactive", steps.controls[name]);
-        const value = name === "aluControl" ? aluControlBits(signals.aluControl) : signals[name];
-        setLabel(name, `${name} ${value}`);
+        setState(`ctrl-${name}`, view.activeControls.includes(name) ? "active" : "inactive", steps.controls[name]);
       }
-      const register = (n) => (n === null ? "" : `x${n}`);
-      setLabel("rs1", decoded.rs1 === null ? "" : `rs1 ${register(decoded.rs1)}`);
-      setLabel("rs2", decoded.rs2 === null ? "" : `rs2 ${register(decoded.rs2)}`);
-      setLabel("rd", decoded.rd === null ? "" : `rd ${register(decoded.rd)}`);
-      setLabel("imm", decoded.imm !== null && decoded.type !== "B" ? `imm ${decoded.imm}` : "");
-      setLabel("branchImm", decoded.type === "B" ? `${decoded.imm}` : "");
-      setLabel("aluOperation", signals.aluOperationName);
+      for (const [name, text] of Object.entries(view.labels)) {
+        document.getElementById(`label-${name}`).textContent = text;
+      }
       play();
     }
 
@@ -252,9 +247,6 @@
       if (state !== "inactive") element.parentNode.append(element);
     }
 
-    function setLabel(name, text) {
-      document.getElementById(`label-${name}`).textContent = text;
-    }
 
     // "ALU" with its VHDL name in small text; state: "on", "conditional" or "" (idle).
     function chip(name, vhdlName, state) {
@@ -313,8 +305,8 @@
     const params = new URLSearchParams(location.search);
     $("neon").checked = params.has("neon");
     $("diagram").querySelector("svg").classList.toggle("neon", $("neon").checked);
-    $("examples").value = params.get("i") ?? "bne x5, x6, 8";
-    $("source").value = $("examples").value;
+    $("source").value = params.get("i") ?? "bne x5, x6, 8"; // any instruction, not only the examples
+    $("examples").value = $("source").value;
     show($("source").value);
     if (params.has("t")) {
       for (const animation of document.getAnimations()) {
