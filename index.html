@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RISC-V Datapath Visualizer</title>
+  <meta name="description" content="Compile a subset of C to RISC-V RV32I, see the machine code, and follow each instruction through a single-cycle datapath.">
+  <link rel="stylesheet" href="src/ui/styles.css">
+  <script type="module" src="src/ui/main.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">RV32I</span>
+      <div>
+        <h1>RISC-V Datapath Visualizer</h1>
+        <p class="tagline">C <span>→</span> assembly <span>→</span> machine code <span>→</span> single-cycle datapath</p>
+      </div>
+    </div>
+    <a class="repo-link" href="https://github.com/IsaacHerrera04/riscv-c-datapath-visualizer">View on GitHub</a>
+  </header>
+
+  <main class="layout">
+    <!-- Editor: what the user writes -->
+    <section class="card editor-card" aria-labelledby="editor-title">
+      <div class="card-head">
+        <h2 id="editor-title">Program</h2>
+        <div class="segmented" role="group" aria-label="Input language">
+          <button type="button" data-mode="c" aria-pressed="true">C</button>
+          <button type="button" data-mode="asm" aria-pressed="false">Assembly</button>
+        </div>
+      </div>
+
+      <div class="editor-options">
+        <label class="field" id="target-field">
+          <span>Target</span>
+          <select id="target"></select>
+        </label>
+        <label class="field">
+          <span>Example</span>
+          <select id="examples"></select>
+        </label>
+      </div>
+
+      <div class="editor">
+        <pre class="gutter" id="gutter" aria-hidden="true">1</pre>
+        <textarea id="source" spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off"
+          aria-label="Source code"></textarea>
+      </div>
+
+      <div class="editor-actions">
+        <button type="button" class="primary" id="run">Compile</button>
+        <span class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+        <span class="status" id="status" role="status"></span>
+      </div>
+
+      <div class="errors" id="errors" hidden>
+        <h3>Errors</h3>
+        <ol id="error-list"></ol>
+      </div>
+    </section>
+
+    <!-- Output: the program as machine code (and the generated assembly in C mode) -->
+    <section class="card output-card" aria-labelledby="output-title">
+      <div class="card-head">
+        <h2 id="output-title">Output</h2>
+        <div class="tabs" role="tablist" aria-label="Output views">
+          <button type="button" role="tab" id="tab-machine" aria-controls="panel-machine" aria-selected="true">Machine code</button>
+          <button type="button" role="tab" id="tab-asm" aria-controls="panel-asm" aria-selected="false">Generated assembly</button>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="panel-machine" role="tabpanel" aria-labelledby="tab-machine">
+        <p class="empty" id="program-empty">Compile a program to see each instruction as its 32 bits.</p>
+        <div class="table-wrap" id="program-wrap" hidden>
+          <table class="program-table">
+            <thead>
+              <tr><th>Address</th><th>Assembly</th><th>Hex</th><th>Binary</th><th>Type</th></tr>
+            </thead>
+            <tbody id="program-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="panel-asm" role="tabpanel" aria-labelledby="tab-asm" hidden>
+        <pre class="asm-output" id="asm-output"></pre>
+      </div>
+    </section>
+
+    <!-- Instruction: the selected row, through the hardware -->
+    <section class="card instruction-card" aria-labelledby="instruction-title">
+      <div class="card-head">
+        <h2 id="instruction-title">Datapath</h2>
+        <div class="instruction-nav">
+          <button type="button" class="ghost" id="previous" aria-label="Previous instruction" disabled>↑</button>
+          <button type="button" class="ghost" id="next" aria-label="Next instruction" disabled>↓</button>
+        </div>
+      </div>
+
+      <p class="empty" id="instruction-empty">Select an instruction of the program to follow it through the hardware.</p>
+
+      <div id="instruction-view" hidden>
+        <div class="instruction-line">
+          <span class="asm mono" id="instruction-asm"></span>
+          <span class="hex mono" id="instruction-hex"></span>
+          <span class="badge" id="instruction-type"></span>
+        </div>
+        <div class="segments mono" id="segments"></div>
+
+        <div class="diagram-controls">
+          <button type="button" class="ghost" id="replay">▶ Replay</button>
+          <label class="check"><input type="checkbox" id="neon"> Neon</label>
+          <span class="legend">Orange = data used · dashed = depends on the branch · blue = control signal at 1 · arrows point into the receiving block</span>
+        </div>
+        <div class="diagram" id="diagram"></div>
+
+        <h3 class="subhead">Control signals</h3>
+        <table class="signals-table">
+          <thead><tr><th>Signal</th><th>VHDL</th><th>Value</th><th>Meaning</th></tr></thead>
+          <tbody id="signals"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Static view of a single-cycle RV32I processor designed in VHDL (Active-HDL) · 33 instructions ·
+    1 KB data memory · 256 instructions
+  </footer>
+</body>
+</html>
