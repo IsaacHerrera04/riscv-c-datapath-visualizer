@@ -178,10 +178,86 @@ decode(0x00502023)  // { name: "sw", type: "S", opcode: 0b0100011, funct3: 0b010
   do have multiply instructions, but `*` `/` `%` stay rejected so the three outputs compile the same
   programs.
 - MIPS32 and ARM use only the instructions equivalent to the RISC-V set (add/subtract, logic,
-  shifts, set-less-than, byte/halfword/word loads and stores, conditional branches). Their exact
-  instruction lists are defined when those backends are built.
+  shifts, set-less-than, byte/halfword/word loads and stores, conditional branches); the exact lists
+  are below.
 - The same limits apply to every target (1024 bytes of data, 256 instructions, constants in
-  `[-2048, 2047]`), so a program that compiles for one target compiles for all three.
+  `[-2048, 2047]`), so a program that compiles for one target compiles for all three. One exception:
+  each backend uses its own pool of temporary registers (RISC-V 25, MIPS32 18, ARM 12), so an
+  expression with more than 12 live values (12 levels of right-nested parentheses) is
+  "too complex" only for ARM.
+- The frontend (lexer, parser, semantic analysis, type rules) is shared; only the backend changes.
+  Every backend uses the same memory map (same address for every variable) and the same labels.
+
+#### Instruction equivalents
+
+`a`, `b` are registers holding the operands, `k` a constant, `t` a temporary register, `L` the label
+jumped to when the condition is **false** (section 5). `u` marks the unsigned version, used when the
+operation works in `unsigned int` (section 4, type rules).
+
+| C | RISC-V (RV32I) | MIPS32 | ARM (A32) |
+|---|---|---|---|
+| zero register | `x0` | `$zero` | none: `r11` is set to 0 at the start and never changed |
+| load a constant `k` | `addi rd, x0, k` | `addiu rd, $zero, k` | `mov rd, #k` / `mvn rd, #~k`, or 2 instructions (see ARM notes) |
+| `a + b` / `a + k` | `add` / `addi` | `addu` / `addiu` | `add rd, a, b` / `add rd, a, #k` |
+| `a - b` / `a - k` | `sub` / `addi rd, a, -k` | `subu` / `addiu rd, a, -k` | `sub rd, a, b` / `sub rd, a, #k` |
+| `-a` | `sub rd, x0, a` | `subu rd, $zero, a` | `rsb rd, a, #0` |
+| `a & b`, `a \| b`, `a ^ b` | `and or xor` (+ `andi ori xori`) | `and or xor` (+ `andi ori xori`, `k ≥ 0` only) | `and orr eor` (+ `#k` when encodable) |
+| `a << b` / `a << k` | `sll` / `slli` | `sllv` / `sll` | `mov rd, a, lsl b` / `mov rd, a, lsl #k` |
+| `a >> b` signed / u | `sra` / `srl` | `srav` / `srlv` | `mov rd, a, asr b` / `mov rd, a, lsr b` |
+| `a >> k` signed / u | `srai` / `srli` | `sra` / `srl` | `mov rd, a, asr #k` / `mov rd, a, lsr #k` |
+| `a < b` as a value (signed / u) | `slt` / `sltu` (+ `slti` / `sltiu`) | `slt` / `sltu` (+ `slti` / `sltiu`) | `cmp a, b` + `mov rd, #0` + `movlt` / `movlo rd, #1` |
+| `a == b` as a value | `xor t` + `sltiu rd, t, 1` | `xor t` + `sltiu rd, t, 1` | `cmp` + `mov rd, #0` + `moveq rd, #1` |
+| `a != b` as a value | `xor t` + `sltu rd, x0, t` | `xor t` + `sltu rd, $zero, t` | `cmp` + `mov rd, #0` + `movne rd, #1` |
+| `if (a == b)` / `!=` | `bne a, b, L` / `beq` | `bne a, b, L` / `beq` | `cmp a, b` + `bne L` / `beq L` |
+| `if (a < b)` signed / u | `bge a, b, L` / `bgeu` | `slt t, a, b` / `sltu` + `beq t, $zero, L` | `cmp a, b` + `bge L` / `bhs L` |
+| `if (a >= b)` signed / u | `blt a, b, L` / `bltu` | `slt t, a, b` / `sltu` + `bne t, $zero, L` | `cmp a, b` + `blt L` / `blo L` |
+| `if (a > b)` signed / u | `bge b, a, L` / `bgeu` | `slt t, b, a` / `sltu` + `beq t, $zero, L` | `cmp a, b` + `ble L` / `bls L` |
+| `if (a <= b)` signed / u | `blt b, a, L` / `bltu` | `slt t, b, a` / `sltu` + `bne t, $zero, L` | `cmp a, b` + `bgt L` / `bhi L` |
+| `if (x)` | `beq x, x0, L` | `beq x, $zero, L` | `cmp x, #0` + `beq L` |
+| read `int` / `short` / `unsigned short` | `lw` / `lh` / `lhu` | `lw` / `lh` / `lhu` | `ldr` / `ldrsh` / `ldrh` |
+| read `char` / `unsigned char` | `lb` / `lbu` | `lb` / `lbu` | `ldrsb` / `ldrb` |
+| write `int` / `short` / `char` | `sw` / `sh` / `sb` | `sw` / `sh` / `sb` | `str` / `strh` / `strb` |
+| variable `v` at address 8 | `lw rd, 8(x0)` | `lw rd, 8($zero)` | `ldr rd, [r11, #8]` |
+| `v[i]`, `v` at address 8 | `lw rd, 8(ri)` | `lw rd, 8(ri)` | `ldr rd, [ri, #8]` |
+| loop back / `else` jump | `beq x0, x0, L` | `beq $zero, $zero, L` | `b L` |
+| end of program | `halt: beq x0, x0, halt` | `halt: beq $zero, $zero, halt` | `halt: b halt` |
+| comment | `#` | `#` | `@` |
+
+#### MIPS32 notes
+
+- **Simulator convention: MARS, without branch delay slots** (MARS's default). On a real MIPS the
+  instruction after a branch always runs; with delay slots enabled, a `nop` would follow every branch.
+- `addu`/`subu`/`addiu` instead of `add`/`sub`/`addi`: the signed versions **trap on overflow**,
+  and C `int` arithmetic must not trap. The bits of the result are the same.
+- `andi`/`ori`/`xori` **zero-extend** their 16-bit immediate (RISC-V sign-extends). A negative constant
+  in a logic operation is first loaded into a register (`addiu t, $zero, k`) and the register form is
+  used. `slti`/`sltiu` sign-extend, like RISC-V.
+- There are no `blt`/`bge`: a comparison is computed with `slt`/`sltu` (or `slti`/`sltiu` for a
+  constant) into a temporary, and `beq`/`bne` test it against `$zero`.
+- In MIPS the shift by a constant is the short name (`sll`, `srl`, `sra`) and the shift by a register
+  adds `v` (`sllv`, `srlv`, `srav`) — the opposite of RISC-V's `slli`/`sll` naming.
+- Temporaries: `$t0`–`$t9` and `$s0`–`$s7` (18). `$at` is left to the assembler.
+
+#### ARM (A32) notes
+
+- **Flags instead of register comparisons:** `cmp a, b` sets the N, Z, C, V flags; the branch
+  (`beq bne blt bge bgt ble` signed, `blo bhs bhi bls` unsigned) or a **conditional `mov`**
+  (`movlt rd, #1`) reads them. ARM has `bgt`/`ble`, so no operand swap is needed.
+- **No zero register:** the program starts with `mov r11, #0` and every variable is read as
+  `[r11, #address]`, mirroring `x0`. `r11` never holds anything else.
+- **Immediates are 8 bits rotated by an even amount:** `0–255` always fit; larger values fit only if
+  their set bits lie in an 8-bit window (`256`, `1020`, `0x700` fit; `257` does not). Any constant in
+  `[-2048, 2047]` takes at most 2 instructions: `mov rd, #(k & 0xF00)` + `orr rd, rd, #(k & 0xFF)` for
+  `k ≥ 0`; for `k < 0`, with `m = ~k`: `mvn rd, #(m & 0xF00)` + `bic rd, rd, #(m & 0xFF)`. When a
+  constant operand does not fit in an `add`/`and`/`cmp`..., it is loaded into a register first.
+- **Load/store offsets:** `ldr`/`str`/`ldrb`/`strb` take a 12-bit offset (0–4095, enough for all data
+  memory), but `ldrh`/`ldrsh`/`ldrsb`/`strh` only **8 bits (0–255)**. For an address above 255 the
+  backend first adds the high part to the base (`add t, r11, #256` / `#512` / `#768`, always
+  encodable) and uses the low part as the offset.
+- Shifts are part of the second operand (`mov rd, a, lsl #2`); unary minus is `rsb rd, a, #0`
+  ("reverse subtract": `0 - a`); XOR is `eor`; OR is `orr`.
+- Temporaries: `r0`–`r10` and `r12` (12). `r11` is the zero base, `r13`–`r15` are `sp`, `lr`, `pc`.
+- Syntax: GNU assembler (as accepted by CPUlator, ARMv7 mode); comments with `@`.
 
 ## 5. Code generation conventions (RISC-V target)
 
