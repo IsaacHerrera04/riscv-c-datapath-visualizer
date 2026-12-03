@@ -54,3 +54,11 @@ test("mips and arm: the C program is checked, then 'not implemented yet'", () =>
     assert.deepEqual(compile("int main() { y = 1; }", target).errors, compile("int main() { y = 1; }").errors);
   }
 });
+
+test("a program copied from a textbook: #include is ignored, printf gets a clear error", () => {
+  const withInclude = "#include <stdio.h>\n#include <math.h>\n" + VALID;
+  assert.deepEqual(compile(withInclude).errors, []);
+
+  const withPrintf = "#include <stdio.h>\nint main() {\n  int a = 1;\n  printf(\"%d\", a);\n}";
+  assert.deepEqual(compile(withPrintf).errors.map((e) => e.line), [4]); // only the string literal
+});

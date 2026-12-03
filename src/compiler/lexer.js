@@ -21,6 +21,8 @@ const MESSAGES = Object.freeze({
   DIVIDE: "division is not supported: the RV32I hardware has no div; use >> for powers of 2",
   REMAINDER: "remainder is not supported: the RV32I hardware has no rem; use & (2^k - 1) for powers of 2",
   LOGICAL: "logical operators are not supported; use nested if",
+  STRING: "string literals are not supported: there is no printf; results stay in data memory",
+  CHAR: "character literals are not supported; write the number instead (e.g. 65 for 'A')",
 });
 
 const OPERATORS = [
@@ -63,6 +65,11 @@ const DECIMAL = /^(0|[1-9][0-9]*)$/;
 const HEXADECIMAL = /^0[xX][0-9A-Fa-f]+$/;
 const OCTAL = /^0[0-9]+$/;
 const WHITESPACE = /\s/;
+// "#include <stdio.h>", "# define N 10"… → group 1 is the directive name.
+const DIRECTIVE = /^#\s*([A-Za-z_]*)/;
+// A quoted text up to its closing quote, or up to the end of the line if it is never closed.
+const STRING_LITERAL = /^"[^"\n]*"?/;
+const CHAR_LITERAL = /^'[^'\n]*'?/;
 
 export function tokenize(source) {
   const tokens = [];
@@ -101,7 +108,30 @@ export function tokenize(source) {
       continue;
     }
 
+    // 2b. Preprocessor directives: a "#" that starts a line. In a real toolchain the preprocessor
+    // handles these lines before the compiler sees them. #include only brings in declarations
+    // (printf, pow…) that our subset cannot call anyway, so the line is skipped. Any other
+    // directive (#define…) would change the program's meaning, so it is an error, not skipped.
+    if (char === "#" && startsLine(source, pos)) {
+      const name = DIRECTIVE.exec(source.slice(pos))[1];
+      if (name !== "include") {
+        errors.push({ line, message: `preprocessor directive '#${name}' is not supported; only #include is ignored` });
+      }
+      const end = source.indexOf("\n", pos);
+      pos = end === -1 ? source.length : end; // skip the rest of the line
+      continue;
+    }
+
     const rest = source.slice(pos);
+
+    // 2c. String and character literals: one clear error for the whole literal
+    // (instead of "unexpected character" for each quote).
+    const quoted = STRING_LITERAL.exec(rest) ?? CHAR_LITERAL.exec(rest);
+    if (quoted) {
+      errors.push({ line, message: char === '"' ? MESSAGES.STRING : MESSAGES.CHAR });
+      pos += quoted[0].length;
+      continue;
+    }
 
     // 3. Keywords and identifiers.
     const word = IDENTIFIER.exec(rest);
@@ -148,6 +178,12 @@ function numberError(text) {
     return `octal numbers are not supported: '${text}' has a leading zero (in C, 017 means 15)`;
   }
   return `invalid number '${text}'`;
+}
+
+// True if only spaces/tabs come before `pos` on its line ("#" must start the line to be a directive).
+function startsLine(source, pos) {
+  const lineStart = source.lastIndexOf("\n", pos - 1) + 1;
+  return source.slice(lineStart, pos).trim() === "";
 }
 
 function countNewlines(text) {

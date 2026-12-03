@@ -281,6 +281,15 @@ test("misplaced else, void and declarations", () => {
   ]);
 });
 
+test("function calls are rejected with a clear message, as statements and as values", () => {
+  const call = (name) =>
+    `function calls are not supported ('${name}'): the hardware has no jal/jalr, ` +
+    "and library functions (printf, pow, sqrt…) are not available";
+  assert.deepEqual(messagesOf("foo();"), [call("foo")]);
+  assert.deepEqual(messagesOf("x = pow(x, 3);"), [call("pow")]);
+  assert.deepEqual(messagesOf("if (sqrt(x) < 3) x = 1;"), [call("sqrt")]);
+});
+
 test("parse never throws, even on garbage", () => {
   const garbage = ["", "int", "int main(", "int main() { ] ) ( ; } } }", "} {", "int main() { if ( ; }"];
   for (const source of garbage) {

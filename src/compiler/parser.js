@@ -233,6 +233,13 @@ class Parser {
   // lvalue := IDENT ["[" expr "]"]
   parseLValue() {
     const name = this.expect("identifier", undefined, "a variable name");
+    // "name(" is a call (foo(); x = pow(x, 3);). Checked here because both statements and
+    // expressions read names through this method.
+    if (this.checkPunct("(")) {
+      throw new ParseError(name.line,
+        `function calls are not supported ('${name.value}'): the hardware has no jal/jalr, ` +
+        "and library functions (printf, pow, sqrt…) are not available");
+    }
     let index = null;
     if (this.matchPunct("[")) {
       index = this.parseExpression();

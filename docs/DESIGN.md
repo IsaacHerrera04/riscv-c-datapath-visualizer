@@ -122,6 +122,7 @@ decode(0x00502023)  // { name: "sw", type: "S", opcode: 0b0100011, funct3: 0b010
 | Control flow | `if`, `if/else`, `while`, `for` (desugared to `while`) |
 | Constants | decimal (`42`) or hexadecimal (`0x2A`) integers in `[-2048, 2047]` |
 | Comments | `// ...` and `/* ... */` |
+| `#include` lines | `#include <stdio.h>` and similar lines are skipped, as the C preprocessor would handle them before compiling; this lets textbook programs compile unchanged |
 
 ### Rejected (with a clear error message)
 
@@ -132,6 +133,9 @@ decode(0x00502023)  // { name: "sw", type: "S", opcode: 0b0100011, funct3: 0b010
 | functions other than `main`, calls | need a stack, `jal`/`jalr` (types J/I-jump not in our hardware set) |
 | pointers, structs, floats | out of scope |
 | constants outside `[-2048, 2047]` | would need `lui` (type U) |
+| function calls (`printf(...)`, `pow(x, 2)`, `sqrt(x)`) | no `jal`/`jalr` in the hardware and no library; library math would also need multiplication |
+| string and character literals (`"hi"`, `'A'`) | nothing to print them with; results stay in data memory (write `65` for `'A'`) |
+| other preprocessor directives (`#define`, `#pragma`, ...) | skipping them would silently change the program's meaning (`#define N 10`) |
 | octal constants (`017`) | in C a leading zero means octal (`017` = 15); rejected to avoid surprises |
 | `x = i++;`, `++i;`, `a = b = c;` | `++`, `--` and assignments are statements only (`i++;`), never values |
 | `for (int i = 0; ...)` | declare the variable before the loop; all variables share one scope |

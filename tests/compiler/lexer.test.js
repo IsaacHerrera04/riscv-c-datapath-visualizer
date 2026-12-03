@@ -131,12 +131,45 @@ test("!= is valid even though ! is rejected", () => {
   assert.deepEqual(messages("a != b"), []);
 });
 
+// ---------- preprocessor lines and literals ----------
+
+test("#include lines are skipped, like the preprocessor would", () => {
+  const source = "#include <stdio.h>\n  #include \"math.h\"\nint x;";
+  assert.deepEqual(messages(source), []);
+  assert.deepEqual(summary(source), ["keyword int", "identifier x", "punct ;", "eof"]);
+  assert.equal(tokenize(source).tokens[0].line, 3); // skipped lines still count
+});
+
+test("other directives are errors (skipping #define would change the program)", () => {
+  assert.deepEqual(messages("#define N 10\nint x;"),
+    ["preprocessor directive '#define' is not supported; only #include is ignored"]);
+  assert.deepEqual(values("#define N 10\nint x;"), ["int", "x", ";"]); // the whole line is skipped
+  assert.deepEqual(messages("# pragma once"),
+    ["preprocessor directive '#pragma' is not supported; only #include is ignored"]);
+});
+
+test("# in the middle of a line is not a directive", () => {
+  // < and > are valid operators, so only "#" and "." are reported.
+  assert.deepEqual(messages("int x; #include <stdio.h>"), [
+    "unexpected character '#'", "unexpected character '.'",
+  ]);
+});
+
+test("string and character literals give one clear error each", () => {
+  const STRING = "string literals are not supported: there is no printf; results stay in data memory";
+  const CHAR = "character literals are not supported; write the number instead (e.g. 65 for 'A')";
+  assert.deepEqual(messages('printf("hi %d", x);'), [STRING]);
+  assert.deepEqual(values('printf("hi %d", x);'), ["printf", "(", ",", "x", ")", ";"]);
+  assert.deepEqual(messages("c = 'A';"), [CHAR]);
+  assert.deepEqual(messages('"never closed\nint x;'), [STRING]); // stops at the end of the line
+  assert.deepEqual(values('"never closed\nint x;'), ["int", "x", ";"]);
+});
+
 // ---------- other errors ----------
 
 test("unexpected characters are reported and skipped", () => {
   assert.deepEqual(messages("a @ b"), ["unexpected character '@'"]);
   assert.deepEqual(values("a @ b"), ["a", "b"]);
-  assert.deepEqual(messages('"hi"'), [`unexpected character '"'`, `unexpected character '"'`]);
 });
 
 test("invalid numbers are reported as a whole word", () => {
