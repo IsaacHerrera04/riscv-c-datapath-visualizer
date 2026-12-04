@@ -11,10 +11,13 @@
 // jump back with "beq x0, x0, label", and the program ends with "halt: beq x0, x0, halt".
 //
 // `source` (the C text) is only used to write "# line N: <code>" comments.
+// Statements, labels, registers and output are shared with the other backends (generator.js);
+// this file only says how each piece is written in RV32I.
 
 import { HARDWARE } from "../../shared/hardware.js";
 import { registerName } from "../../shared/registers.js";
 import { isUnsigned } from "../types.js";
+import { CodeGenerator, runGenerator } from "./generator.js";
 
 const ZERO = registerName(0);
 
@@ -63,136 +66,18 @@ const STORE = new Map([
   ["char", "sb"], ["unsigned char", "sb"],
 ]);
 
-const HALT = HARDWARE.HALT_LABEL;
-
-// Thrown only inside this file to stop generation; generateRiscv turns it into an error entry.
-class CodegenError extends Error {
-  constructor(line, message) {
-    super(message);
-    this.line = line;
-  }
-}
-
 export function generateRiscv(ast, symbols, source = "") {
-  const generator = new RiscvGenerator(symbols, source);
-  const errors = [];
-  try {
-    generator.generateProgram(ast);
-  } catch (error) {
-    if (!(error instanceof CodegenError)) throw error; // a bug in the backend: let it surface
-    errors.push({ line: error.line, message: error.message });
-  }
-  if (errors.length === 0 && generator.instructionCount > HARDWARE.INSTRUCTION_MEMORY_WORDS) {
-    errors.push({
-      line: generator.overflowLine,
-      message: `the program needs ${generator.instructionCount} instructions but instruction memory ` +
-        `holds ${HARDWARE.INSTRUCTION_MEMORY_WORDS}`,
-    });
-  }
-  return { asm: generator.lines.join("\n") + "\n", errors };
+  return runGenerator(new RiscvGenerator(symbols, source), ast);
 }
 
-class RiscvGenerator {
+class RiscvGenerator extends CodeGenerator {
   constructor(symbols, source) {
-    this.symbols = new Map(symbols.map((symbol) => [symbol.name, symbol]));
-    this.symbolList = symbols;
-    this.sourceLines = source.split("\n");
-    this.lines = [];               // output, one string per line
-    this.free = [...TEMPORARIES];  // registers not in use right now
-    this.labelCount = 0;
-    this.instructionCount = 0;
-    this.currentLine = null;       // C line being translated (for comments and errors)
-    this.commentedLine = null;     // last C line that got a "# line N" comment
-    this.overflowLine = null;      // C line of the first instruction that does not fit
+    super(symbols, source, { temporaries: TEMPORARIES, zero: ZERO, comment: "#", mnemonicWidth: 4 });
   }
 
-  // ---------- program and statements ----------
-
-  generateProgram(program) {
-    this.writeMemoryMap();
-    this.generateStatement(program.body);
-    this.lines.push("");
-    this.label(HALT);
-    this.emit("beq", ZERO, ZERO, HALT); // jump to itself: the processor stays here
-  }
-
-  generateStatement(node) {
-    switch (node.kind) {
-      case "Block":
-        for (const statement of node.statements) this.generateStatement(statement);
-        return;
-
-      case "VarDecl":
-        // Without initializer there is no code: this hardware's data memory starts at zero.
-        if (node.init !== null) {
-          this.startLine(node.line);
-          this.store(node.name, null, node.init);
-        }
-        return;
-
-      case "Assign":
-        this.startLine(node.line);
-        this.store(node.target.name, node.target.index, node.value);
-        return;
-
-      case "If":
-        this.generateIf(node);
-        return;
-
-      case "While":
-        this.generateWhile(node);
-        return;
-
-      case "Return":
-        // No caller to return to: the value (if any) is computed and the program stops.
-        this.startLine(node.line);
-        if (node.value !== null) this.release(this.genExpr(node.value));
-        this.emit("beq", ZERO, ZERO, HALT);
-        return;
-
-      default:
-        throw new Error(`riscv: unknown statement kind '${node.kind}'`);
-    }
-  }
-
-  //     <branch if false> Lelse          (without else: <branch if false> Lend)
-  //     <then>
-  //     beq x0, x0, Lend
-  // Lelse:
-  //     <else>
-  // Lend:
-  generateIf(node) {
-    this.startLine(node.line);
-    // Labels are numbered in the order they appear in the output: Lelse before Lend.
-    const elseLabel = node.else === null ? null : this.newLabel();
-    const endLabel = this.newLabel();
-    if (node.else === null) {
-      this.branchIfFalse(node.cond, endLabel);
-      this.generateStatement(node.then);
-    } else {
-      this.branchIfFalse(node.cond, elseLabel);
-      this.generateStatement(node.then);
-      this.emit("beq", ZERO, ZERO, endLabel);
-      this.label(elseLabel);
-      this.generateStatement(node.else);
-    }
-    this.label(endLabel);
-  }
-
-  // Lstart:
-  //     <branch if false> Lend
-  //     <body>
-  //     beq x0, x0, Lstart
-  // Lend:
-  generateWhile(node) {
-    this.startLine(node.line);
-    const startLabel = this.newLabel();
-    const endLabel = this.newLabel();
-    this.label(startLabel);
-    this.branchIfFalse(node.cond, endLabel);
-    this.generateStatement(node.body);
-    this.emit("beq", ZERO, ZERO, startLabel);
-    this.label(endLabel);
+  // Loops jump back and else-parts are skipped with an always-true branch (there is no jal).
+  jump(label) {
+    this.emit("beq", ZERO, ZERO, label);
   }
 
   // Jumps to `label` when `cond` is false; falls through when it is true.
@@ -208,7 +93,7 @@ class RiscvGenerator {
     }
     if (cond.kind === "Number") {
       // Constant condition, e.g. for (;;): true → no code at all; false → always jump.
-      if (cond.value === 0) this.emit("beq", ZERO, ZERO, label);
+      if (cond.value === 0) this.jump(label);
       return;
     }
     const value = this.genExpr(cond); // any other expression: false means "equal to zero"
@@ -371,85 +256,6 @@ class RiscvGenerator {
     this.emit("xor", result, left, right);
     return result;
   }
-
-  // ---------- registers ----------
-
-  allocate() {
-    const register = this.free.shift();
-    if (register === undefined) {
-      throw new CodegenError(this.currentLine,
-        `expression too complex: it needs more than ${TEMPORARIES.length} registers; split it into several statements`);
-    }
-    return register;
-  }
-
-  // Register for the result of an instruction whose operands are no longer needed: reuse the
-  // first operand that is a temporary (the hardware reads operands before writing the result),
-  // release the others, or take a new register if all operands are x0.
-  resultRegister(...operands) {
-    const reusable = operands.find((register) => register !== ZERO);
-    const result = reusable ?? this.allocate();
-    this.release(...operands.filter((register) => register !== result));
-    return result;
-  }
-
-  release(...registers) {
-    for (const register of registers) {
-      if (register !== ZERO && !this.free.includes(register)) this.free.push(register);
-    }
-    this.free.sort((a, b) => TEMPORARIES.indexOf(a) - TEMPORARIES.indexOf(b)); // lowest first
-  }
-
-  // ---------- output ----------
-
-  // "    addi x5, x5, 5": mnemonic padded to 4 characters, operands separated by ", ".
-  emit(op, ...operands) {
-    this.instructionCount++;
-    if (this.instructionCount === HARDWARE.INSTRUCTION_MEMORY_WORDS + 1) this.overflowLine = this.currentLine;
-    this.lines.push(`    ${op.padEnd(4)} ${operands.join(", ")}`);
-  }
-
-  label(name) {
-    this.lines.push(`${name}:`);
-  }
-
-  newLabel() {
-    return `L${this.labelCount++}`;
-  }
-
-  // Before the code of a statement: "# line N: <C code>", once per C line.
-  startLine(line) {
-    this.currentLine = line;
-    if (line === this.commentedLine) return;
-    this.commentedLine = line;
-    const code = (this.sourceLines[line - 1] ?? "").trim();
-    this.lines.push("");
-    this.lines.push(code ? `# line ${line}: ${code}` : `# line ${line}`);
-  }
-
-  // # Memory map
-  // #   a      int      0x000
-  // #   v[4]   int      0x004..0x013
-  writeMemoryMap() {
-    if (this.symbolList.length === 0) {
-      this.lines.push("# Memory map: no variables");
-      return;
-    }
-    this.lines.push("# Memory map");
-    const rows = this.symbolList.map((symbol) => {
-      const isArray = symbol.length !== null;
-      const name = isArray ? `${symbol.name}[${symbol.length}]` : symbol.name;
-      const lastByte = symbol.address + symbol.size * (symbol.length ?? 1) - 1;
-      const range = isArray ? `${hex(symbol.address)}..${hex(lastByte)}` : hex(symbol.address);
-      return { name, type: symbol.type, range };
-    });
-    // Columns as wide as their longest entry ("unsigned short"), never narrower than before.
-    const nameWidth = Math.max(6, ...rows.map((row) => row.name.length));
-    const typeWidth = Math.max(8, ...rows.map((row) => row.type.length));
-    for (const { name, type, range } of rows) {
-      this.lines.push(`#   ${name.padEnd(nameWidth)} ${type.padEnd(typeWidth)} ${range}`);
-    }
-  }
 }
 
 // ---------- helpers ----------
@@ -466,11 +272,6 @@ function memory(offset, base) {
 
 function fitsImm12(value) {
   return value >= HARDWARE.IMM12_MIN && value <= HARDWARE.IMM12_MAX;
-}
-
-// 20 → "0x014"
-function hex(address) {
-  return `0x${address.toString(16).toUpperCase().padStart(3, "0")}`;
 }
 
 // range(10, 13) → [10, 11, 12, 13]
