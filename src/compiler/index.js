@@ -4,7 +4,7 @@
 //     → { asm: "# Memory map\n...", symbols: [{ name: "a", type: "int", address: 0, ... }], errors: [] }
 //
 // Frontend (target-independent):  tokenize → parse → analyze
-// Backend (one per target):       generateRiscv  (stage 8 adds MIPS32 and ARM)
+// Backend (one per target):       generateRiscv, generateMips (stage 8 adds ARM)
 //
 // Stops after the first phase that reports errors: later phases would only produce false errors
 // caused by the first ones. On error, asm is "" and symbols is [].
@@ -14,11 +14,18 @@ import { tokenize } from "./lexer.js";
 import { parse } from "./parser.js";
 import { analyze } from "./semantic.js";
 import { generateRiscv } from "./backends/riscv.js";
+import { generateMips } from "./backends/mips.js";
 
 // Target id → code generator. A target listed in TARGETS but missing here is "not implemented yet".
 const BACKENDS = new Map([
   ["riscv", generateRiscv],
+  ["mips", generateMips],
 ]);
+
+// True if `target` already has a code generator. The UI uses it to enable its target options.
+export function hasBackend(target) {
+  return BACKENDS.has(target);
+}
 
 export function compile(source, target = DEFAULT_TARGET) {
   if (!findTarget(target)) return failed([{ line: null, message: `unknown target "${target}"` }]);

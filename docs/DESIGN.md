@@ -75,6 +75,8 @@ compile(sourceC, target)   // target: "riscv" (default) | "mips" | "arm"
                            //    symbols: [{ name, type, address, size, length, line }]
                            //    (size = bytes per element; length = null for scalars)
                            //    an unknown target is reported as { line: null, message }
+hasBackend(target)         // → true if the target already has a code generator
+                           //    (the UI enables only those options of its target selector)
 
 // (b) Assembler
 assemble(asmText)  // → { program: [{ address, source, line, word }], errors: [...] }
@@ -186,9 +188,9 @@ decode(0x00502023)  // { name: "sw", type: "S", opcode: 0b0100011, funct3: 0b010
   are below.
 - The same limits apply to every target (1024 bytes of data, 256 instructions, constants in
   `[-2048, 2047]`), so a program that compiles for one target compiles for all three. One exception:
-  each backend uses its own pool of temporary registers (RISC-V 25, MIPS32 18, ARM 12), so an
-  expression with more than 12 live values (12 levels of right-nested parentheses) is
-  "too complex" only for ARM.
+  each backend uses its own pool of temporary registers (RISC-V 25, MIPS32 18, ARM 12), so how deep
+  an expression may nest depends on the target: one that needs more live values than the pool holds
+  (about that many levels of right-nested parentheses) is "too complex" for that target only.
 - The frontend (lexer, parser, semantic analysis, type rules) is shared; only the backend changes.
   Every backend uses the same memory map (same address for every variable) and the same labels.
 
@@ -231,6 +233,9 @@ operation works in `unsigned int` (section 4, type rules).
 
 - **Simulator convention: MARS, without branch delay slots** (MARS's default). On a real MIPS the
   instruction after a branch always runs; with delay slots enabled, a `nop` would follow every branch.
+- **Data at address 0:** variables use the same addresses as RISC-V (`lw $t0, 8($zero)`). MARS's
+  default memory layout puts data at `0x10010000`, so the output starts with a comment telling the
+  user to choose *Settings → Memory Configuration → Compact, Data at Address 0*.
 - `addu`/`subu`/`addiu` instead of `add`/`sub`/`addi`: the signed versions **trap on overflow**,
   and C `int` arithmetic must not trap. The bits of the result are the same.
 - `andi`/`ori`/`xori` **zero-extend** their 16-bit immediate (RISC-V sign-extends). A negative constant

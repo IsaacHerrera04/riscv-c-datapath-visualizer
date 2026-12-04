@@ -46,13 +46,23 @@ test("an unknown target is rejected before compiling", () => {
   assert.deepEqual(compile("this is not C", "x86").errors, [{ line: null, message: 'unknown target "x86"' }]);
 });
 
-test("mips and arm: the C program is checked, then 'not implemented yet'", () => {
+test("arm: the C program is checked, then 'not implemented yet'", () => {
+  assert.deepEqual(compile(VALID, "arm").errors,
+    [{ line: null, message: 'target "arm" is not implemented yet' }]);
+});
+
+test("errors in the C program are the same for every target", () => {
+  const broken = "int main() { y = 1; }";
   for (const target of ["mips", "arm"]) {
-    assert.deepEqual(compile(VALID, target).errors,
-      [{ line: null, message: `target "${target}" is not implemented yet` }]);
-    // errors in the C program are the same for every target
-    assert.deepEqual(compile("int main() { y = 1; }", target).errors, compile("int main() { y = 1; }").errors);
+    assert.deepEqual(compile(broken, target).errors, compile(broken).errors);
   }
+});
+
+test("mips: a valid program compiles to MIPS32 with the same symbols as RISC-V", () => {
+  const result = compile(VALID, "mips");
+  assert.deepEqual(result.errors, []);
+  assert.match(result.asm, /addiu \$t0, \$t0, 5/);
+  assert.deepEqual(result.symbols, compile(VALID).symbols);
 });
 
 test("a program copied from a textbook: #include is ignored, printf gets a clear error", () => {

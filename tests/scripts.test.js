@@ -80,10 +80,18 @@ test("compile: errors are listed with their lines and exit code 1", () => {
   assert.match(out, /^5 error\(s\) in scripts\/demo\/errors\.c:\n {2}line 6: 'b' is not declared\n/);
 });
 
-test("compile --target mips: the program is checked, then not implemented yet", () => {
+test("compile --target mips prints MIPS32 assembly", () => {
   const { code, out } = runCompile("scripts/demo/sum-array.c", "--target", "mips");
+  assert.equal(code, 0);
+  assert.match(out, /^# MIPS32, MARS convention/);
+  assert.match(out, /\n {4}addu {2}\$t\d, /);
+  assert.match(out, /halt:\n {4}beq {3}\$zero, \$zero, halt\n$/);
+});
+
+test("compile --target arm: the program is checked, then not implemented yet", () => {
+  const { code, out } = runCompile("scripts/demo/sum-array.c", "--target", "arm");
   assert.equal(code, 1);
-  assert.equal(out, '1 error(s) in scripts/demo/sum-array.c:\n  target "mips" is not implemented yet\n');
+  assert.equal(out, '1 error(s) in scripts/demo/sum-array.c:\n  target "arm" is not implemented yet\n');
 });
 
 test("compile: usage problems exit with code 2", () => {

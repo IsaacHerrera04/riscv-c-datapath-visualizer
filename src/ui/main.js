@@ -9,7 +9,7 @@
 // result. A phase that reports errors stops the chain (later phases would only add false errors).
 
 import { TARGETS, DEFAULT_TARGET } from "../shared/targets.js";
-import { compile } from "../compiler/index.js";
+import { compile, hasBackend } from "../compiler/index.js";
 import { assemble } from "../assembler/index.js";
 import { decode, disassemble } from "../decoder/index.js";
 import {
@@ -31,14 +31,22 @@ const state = {
   selected: -1,
 };
 
-// ---------- target selector (RISC-V only until stage 8) ----------
+// ---------- target selector ----------
 
+// Every target is listed; one whose backend does not exist yet is shown but disabled.
 for (const { id, label } of TARGETS) {
-  const option = new Option(id === DEFAULT_TARGET ? label : `${label} — coming soon`, id);
-  option.disabled = id !== DEFAULT_TARGET;
+  const ready = hasBackend(id);
+  const option = new Option(ready ? label : `${label} — coming soon`, id);
+  option.disabled = !ready;
   $("target").append(option);
 }
 $("target").value = DEFAULT_TARGET;
+
+// The assembly on screen belongs to the previous target: compile again for the new one.
+$("target").addEventListener("change", () => {
+  resetOutput(); // also forgets the compiled assembly, so Assemble is disabled again
+  setStatus("Target changed: press Compile");
+});
 
 // ---------- C / Assembly switch ----------
 
@@ -161,7 +169,8 @@ function compileStep() {
   } else {
     // MIPS32 / ARM: compile only, there is no assembler, decoder or datapath for them
     $("program-empty").textContent = "Machine code and datapath exist only for RISC-V.";
-    setStatus("Assembly generated");
+    const { label } = TARGETS.find(({ id }) => id === target);
+    setStatus(`${label} assembly generated (compile only)`);
   }
   updateButtons();
 }
@@ -424,11 +433,13 @@ function setStatus(text) {
 
 // ---------- start ----------
 
-// Links can open a mode, an example and a row:
+// Links can open a mode, an example, a target and a row:
 //   ?mode=asm     ?example=errors-c     ?example=all-instructions&row=29   (row 0 = first)
+//   ?example=max-of-array&target=mips&steps=1   (only targets that have a backend)
 const params = new URLSearchParams(location.search);
 const linked = EXAMPLES.find(({ id }) => id === params.get("example")) ?? null;
 await setMode(linked?.mode ?? (params.get("mode") === "asm" ? "asm" : "c"), linked);
+if (hasBackend(params.get("target"))) $("target").value = params.get("target");
 // A link may also do the steps for the visitor: &steps=1 (only Compile), &steps=2 or &row=N (both).
 const steps = params.has("row") ? 2 : Number(params.get("steps") ?? 0);
 if (steps >= 1 && state.mode === "c") compileStep();
