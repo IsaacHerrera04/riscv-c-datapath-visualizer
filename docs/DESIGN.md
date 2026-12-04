@@ -187,10 +187,14 @@ decode(0x00502023)  // { name: "sw", type: "S", opcode: 0b0100011, funct3: 0b010
   shifts, set-less-than, byte/halfword/word loads and stores, conditional branches); the exact lists
   are below.
 - The same limits apply to every target (1024 bytes of data, 256 instructions, constants in
-  `[-2048, 2047]`), so a program that compiles for one target compiles for all three. One exception:
-  each backend uses its own pool of temporary registers (RISC-V 25, MIPS32 18, ARM 12), so how deep
-  an expression may nest depends on the target: one that needs more live values than the pool holds
-  (about that many levels of right-nested parentheses) is "too complex" for that target only.
+  `[-2048, 2047]`), so a program that compiles for one target almost always compiles for all three.
+  Two exceptions, both only for extreme programs:
+  - each backend uses its own pool of temporary registers (RISC-V 25, MIPS32 18, ARM 12), so how
+    deep an expression may nest depends on the target: one that needs more live values than the pool
+    holds (about that many levels of right-nested parentheses) is "too complex" for that target only;
+  - the same C needs a different number of instructions on each target (ARM builds some constants
+    and every comparison value with 2–3 instructions), so a program close to 256 instructions can
+    fit on one target and not on another.
 - The frontend (lexer, parser, semantic analysis, type rules) is shared; only the backend changes.
   Every backend uses the same memory map (same address for every variable) and the same labels.
 
@@ -202,7 +206,7 @@ operation works in `unsigned int` (section 4, type rules).
 
 | C | RISC-V (RV32I) | MIPS32 | ARM (A32) |
 |---|---|---|---|
-| zero register | `x0` | `$zero` | none: `r11` is set to 0 at the start and never changed |
+| zero register | `x0` | `$zero` | none; `r11` holds the **data base** `0x1000`, set at the start and never changed |
 | load a constant `k` | `addi rd, x0, k` | `addiu rd, $zero, k` | `mov rd, #k` / `mvn rd, #~k`, or 2 instructions (see ARM notes) |
 | `a + b` / `a + k` | `add` / `addi` | `addu` / `addiu` | `add rd, a, b` / `add rd, a, #k` |
 | `a - b` / `a - k` | `sub` / `addi rd, a, -k` | `subu` / `addiu rd, a, -k` | `sub rd, a, b` / `sub rd, a, #k` |
@@ -224,7 +228,7 @@ operation works in `unsigned int` (section 4, type rules).
 | read `char` / `unsigned char` | `lb` / `lbu` | `lb` / `lbu` | `ldrsb` / `ldrb` |
 | write `int` / `short` / `char` | `sw` / `sh` / `sb` | `sw` / `sh` / `sb` | `str` / `strh` / `strb` |
 | variable `v` at address 8 | `lw rd, 8(x0)` | `lw rd, 8($zero)` | `ldr rd, [r11, #8]` |
-| `v[i]`, `v` at address 8 | `lw rd, 8(ri)` | `lw rd, 8(ri)` | `ldr rd, [ri, #8]` |
+| `v[i]`, `v` at address 8 | `slli` + `lw rd, 8(ri)` | `sll` + `lw rd, 8(ri)` | `add t, r11, i, lsl #2` + `ldr rd, [t, #8]` |
 | loop back / `else` jump | `beq x0, x0, L` | `beq $zero, $zero, L` | `b L` |
 | end of program | `halt: beq x0, x0, halt` | `halt: beq $zero, $zero, halt` | `halt: b halt` |
 | comment | `#` | `#` | `@` |
@@ -252,8 +256,13 @@ operation works in `unsigned int` (section 4, type rules).
 - **Flags instead of register comparisons:** `cmp a, b` sets the N, Z, C, V flags; the branch
   (`beq bne blt bge bgt ble` signed, `blo bhs bhi bls` unsigned) or a **conditional `mov`**
   (`movlt rd, #1`) reads them. ARM has `bgt`/`ble`, so no operand swap is needed.
-- **No zero register:** the program starts with `mov r11, #0` and every variable is read as
-  `[r11, #address]`, mirroring `x0`. `r11` never holds anything else.
+- **No zero register; r11 is the data base:** the program starts with `.global _start`, `_start:`
+  and `mov r11, #0x1000`, and every variable is read as `[r11, #address]` with the **same addresses
+  as RISC-V** (they are offsets from r11). Not 0, because simulators such as CPUlator load the
+  program at address 0: the variables would overwrite the code. `0x1000` is above the largest
+  program (256 instructions = 1024 bytes) and fits in one `mov`. The constant `0` needs `mov rd, #0`.
+- **Array index in one instruction:** the shift is part of the second operand, so
+  `add t, r11, i, lsl #2` computes base + index × 4 at once.
 - **Immediates are 8 bits rotated by an even amount:** `0–255` always fit; larger values fit only if
   their set bits lie in an 8-bit window (`256`, `1020`, `0x700` fit; `257` does not). Any constant in
   `[-2048, 2047]` takes at most 2 instructions: `mov rd, #(k & 0xF00)` + `orr rd, rd, #(k & 0xFF)` for
@@ -265,6 +274,13 @@ operation works in `unsigned int` (section 4, type rules).
   encodable) and uses the low part as the offset.
 - Shifts are part of the second operand (`mov rd, a, lsl #2`); unary minus is `rsb rd, a, #0`
   ("reverse subtract": `0 - a`); XOR is `eor`; OR is `orr`.
+- **Immediate twins** keep more constants in one instruction: `a + (-5)` → `sub #5`,
+  `a - (-5)` → `add #5`, `a & -4` → `bic #3` (bit clear). `cmn` is not used: its carry flag differs
+  from `cmp`'s, which would break unsigned comparisons.
+- **Shift by 0** is written `mov rd, a`: in the A32 encoding `asr #0` and `lsr #0` mean a shift by 32.
+- **Shift by a register** uses its low byte, so amounts 32–255 give 0 (or the sign with `asr`),
+  while RISC-V and MIPS use only the low 5 bits. C leaves shifts of 32 or more undefined, so the
+  three outputs only differ for programs whose result C does not define.
 - Temporaries: `r0`–`r10` and `r12` (12). `r11` is the zero base, `r13`–`r15` are `sp`, `lr`, `pc`.
 - Syntax: GNU assembler (as accepted by CPUlator, ARMv7 mode); comments with `@`.
 

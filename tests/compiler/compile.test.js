@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { compile } from "../../src/compiler/index.js";
+import { compile, hasBackend } from "../../src/compiler/index.js";
+import { TARGETS } from "../../src/shared/targets.js";
 
 const VALID = "int main() {\n  int a;\n  a = a + 5;\n}";
 
@@ -46,9 +47,9 @@ test("an unknown target is rejected before compiling", () => {
   assert.deepEqual(compile("this is not C", "x86").errors, [{ line: null, message: 'unknown target "x86"' }]);
 });
 
-test("arm: the C program is checked, then 'not implemented yet'", () => {
-  assert.deepEqual(compile(VALID, "arm").errors,
-    [{ line: null, message: 'target "arm" is not implemented yet' }]);
+test("every target in TARGETS has a backend", () => {
+  for (const { id } of TARGETS) assert.equal(hasBackend(id), true, id);
+  assert.equal(hasBackend("x86"), false);
 });
 
 test("errors in the C program are the same for every target", () => {

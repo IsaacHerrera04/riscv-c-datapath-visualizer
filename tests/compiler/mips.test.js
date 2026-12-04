@@ -10,6 +10,7 @@ import { compile } from "../../src/compiler/index.js";
 import { assemble } from "../../src/assembler/index.js";
 import { run } from "../helpers/rv32i-sim.js";
 import { runMips } from "../helpers/mips-sim.js";
+import { DEMOS, TRICKY } from "../helpers/programs.js";
 
 // ---------- helpers ----------
 
@@ -230,45 +231,12 @@ function bothMemories(source) {
   return { riscv: riscvRun.memory, mips: mipsRun.memory };
 }
 
-const DEMOS = ["sum-array.c", "fibonacci.c", "max-of-array.c", "count-bits.c", "all-types.c"];
-
 for (const name of DEMOS) {
   test(`${name}: MIPS leaves the same data memory as RISC-V`, () => {
     const { riscv, mips } = bothMemories(demo(name));
     assert.deepEqual(mips, riscv);
   });
 }
-
-// Programs aimed at the MIPS differences: negative logic constants, every condition with
-// registers and constants (signed and unsigned), comparisons as values, shifts, small types.
-const TRICKY = {
-  "negative constants in logic": `int main() {
-    int a = -16; int r[6];
-    r[0] = a & -4; r[1] = a | -2048; r[2] = a ^ -1; r[3] = 100 & -8; r[4] = a & 2047; r[5] = a ^ 5;
-  }`,
-  "every condition, signed and unsigned, registers and constants": `int main() {
-    int a = -3; int b = 4; unsigned u = -1; unsigned w = 2; int r[16];
-    if (a < b) r[0] = 1;   if (a >= b) r[1] = 1;  if (a > b) r[2] = 1;   if (a <= b) r[3] = 1;
-    if (a < -5) r[4] = 1;  if (a >= -3) r[5] = 1; if (a > -4) r[6] = 1;  if (a <= -4) r[7] = 1;
-    if (u < w) r[8] = 1;   if (u >= w) r[9] = 1;  if (u > w) r[10] = 1;  if (u <= w) r[11] = 1;
-    if (u < 5) r[12] = 1;  if (u >= 5) r[13] = 1; if (a == -3) r[14] = 1; if (b != 4) r[15] = 1;
-  }`,
-  "comparisons as values": `int main() {
-    int a = -3; int b = 4; unsigned u = -1; int r[12];
-    r[0] = a < b;  r[1] = a > b;  r[2] = a <= -3; r[3] = b >= 5; r[4] = a == -3; r[5] = a != -3;
-    r[6] = b == 0; r[7] = b != 0; r[8] = u < 1;   r[9] = a < u;  r[10] = 5 > a;  r[11] = u >= 2047;
-  }`,
-  "shifts and arithmetic edges": `int main() {
-    int a = -16; unsigned u = -1; int s = 3; int r[9];
-    r[0] = a >> 2; r[1] = u >> 28; r[2] = a >> s; r[3] = u >> s; r[4] = 1 << 10;
-    r[5] = a << s; r[6] = a - -2048; r[7] = a + 2047; r[8] = -a;
-  }`,
-  "small types and loops": `int main() {
-    char c[5]; short s[5]; unsigned char d[5]; int w[5]; int i;
-    for (i = 0; i < 5; i++) { c[i] = i - 2; s[i] = i << 8; d[i] = 250 + i; w[i] = c[i] + s[i] + d[i]; }
-    while (i > 0) i--;
-  }`,
-};
 
 for (const [name, source] of Object.entries(TRICKY)) {
   test(`${name}: MIPS leaves the same data memory as RISC-V`, () => {
