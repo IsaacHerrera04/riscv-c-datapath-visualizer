@@ -68,6 +68,7 @@
         <div class="tabs" role="tablist" aria-label="Output views">
           <button type="button" role="tab" id="tab-machine" aria-controls="panel-machine" aria-selected="true">Machine code</button>
           <button type="button" role="tab" id="tab-asm" aria-controls="panel-asm" aria-selected="false">Generated assembly</button>
+          <button type="button" role="tab" id="tab-vhdl" aria-controls="panel-vhdl" aria-selected="false" hidden>VHDL</button>
         </div>
       </div>
 
@@ -85,6 +86,15 @@
 
       <div class="tab-panel" id="panel-asm" role="tabpanel" aria-labelledby="tab-asm" hidden>
         <pre class="asm-output" id="asm-output"></pre>
+      </div>
+
+      <div class="tab-panel" id="panel-vhdl" role="tabpanel" aria-labelledby="tab-vhdl" hidden>
+        <div class="vhdl-actions">
+          <p>Instruction memory with this program loaded, for Active-HDL or ISE.</p>
+          <button type="button" class="ghost" id="copy-vhdl">Copy</button>
+          <button type="button" class="ghost" id="download-vhdl">Download .vhd</button>
+        </div>
+        <pre class="asm-output" id="vhdl-output"></pre>
       </div>
     </section>
 

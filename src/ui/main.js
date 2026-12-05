@@ -12,6 +12,7 @@ import { TARGETS, DEFAULT_TARGET } from "../shared/targets.js";
 import { compile, hasBackend } from "../compiler/index.js";
 import { assemble } from "../assembler/index.js";
 import { decode, disassemble } from "../decoder/index.js";
+import { toVhdl, FILE_NAME } from "../vhdl/index.js";
 import {
   datapath, DATAPATH_SVG, COMPONENTS, WIRES, CONTROL_SIGNALS, aluControlBits,
 } from "../datapath/index.js";
@@ -258,6 +259,10 @@ function clearOutput({ keepAssembly = false } = {}) {
     ? "Press Compile, then Assemble, to see each instruction as its 32 bits."
     : "Press Assemble to see each instruction as its 32 bits.";
   if (!keepAssembly) $("asm-output").textContent = "";
+  // The VHDL belongs to an assembled program: hide it until there is a new one.
+  if (!$("panel-vhdl").hidden) showTab("machine");
+  $("tab-vhdl").hidden = true;
+  $("vhdl-output").textContent = "";
   $("instruction-view").hidden = true;
   $("instruction-empty").hidden = false;
   updateNavigation();
@@ -272,6 +277,8 @@ function showProgram(rows) {
   $("program-rows").replaceChildren(...rows.map(rowElement));
   $("program-empty").hidden = true;
   $("program-wrap").hidden = false;
+  $("vhdl-output").textContent = toVhdl(rows); // rows carry word, label, text
+  $("tab-vhdl").hidden = false;
   setStatus(`${rows.length} instructions · ${rows.length * 4} bytes`);
   selectRow(0);
 }
@@ -419,9 +426,10 @@ $("neon").addEventListener("change", () => svg.classList.toggle("neon", $("neon"
 
 $("tab-machine").addEventListener("click", () => showTab("machine"));
 $("tab-asm").addEventListener("click", () => showTab("asm"));
+$("tab-vhdl").addEventListener("click", () => showTab("vhdl"));
 
 function showTab(name) {
-  for (const tab of ["machine", "asm"]) {
+  for (const tab of ["machine", "asm", "vhdl"]) {
     $(`tab-${tab}`).setAttribute("aria-selected", String(tab === name));
     $(`panel-${tab}`).hidden = tab !== name;
   }
@@ -431,11 +439,38 @@ function setStatus(text) {
   $("status").textContent = text;
 }
 
+// ---------- VHDL: copy or download the instruction memory ----------
+
+$("copy-vhdl").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("vhdl-output").textContent);
+    setStatus("VHDL copied ✓ paste it into Active-HDL or ISE");
+  } catch {
+    // The clipboard needs https or localhost; otherwise the text can still be selected by hand.
+    setStatus("Could not copy: select the VHDL text and copy it by hand");
+  }
+});
+
+// The file is made in the browser: a Blob (bytes in memory) gets a temporary URL, and a link with
+// the "download" attribute saves it instead of opening it. No server is involved.
+$("download-vhdl").addEventListener("click", () => {
+  const file = new Blob([$("vhdl-output").textContent], { type: "text/plain" });
+  const link = Object.assign(document.createElement("a"), {
+    href: URL.createObjectURL(file),
+    download: FILE_NAME,
+  });
+  link.click();
+  // Free the memory a moment later: revoking right away can cancel the download in some browsers.
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  setStatus(`Downloaded ${FILE_NAME}`);
+});
+
 // ---------- start ----------
 
 // Links can open a mode, an example, a target and a row:
 //   ?mode=asm     ?example=errors-c     ?example=all-instructions&row=29   (row 0 = first)
 //   ?example=max-of-array&target=mips&steps=1   (only targets that have a backend)
+//   ?example=fibonacci&steps=2&tab=vhdl         (open the VHDL of the assembled program)
 const params = new URLSearchParams(location.search);
 const linked = EXAMPLES.find(({ id }) => id === params.get("example")) ?? null;
 await setMode(linked?.mode ?? (params.get("mode") === "asm" ? "asm" : "c"), linked);
@@ -445,3 +480,4 @@ const steps = params.has("row") ? 2 : Number(params.get("steps") ?? 0);
 if (steps >= 1 && state.mode === "c") compileStep();
 if (steps >= 2) assembleStep();
 if (params.has("row")) selectRow(Number(params.get("row")));
+if (params.get("tab") === "vhdl" && !$("tab-vhdl").hidden) showTab("vhdl");

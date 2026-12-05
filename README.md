@@ -24,6 +24,8 @@ page around the same design: same 33 instructions, same components, same control
 3. **Decode:** every word is split into its fields (opcode, registers, immediate…).
 4. **Datapath:** click an instruction and the diagram highlights the path it follows through the
    processor and the value of every control signal.
+5. **VHDL:** download the program as a VHDL instruction memory (`instruction_memory.vhd`) and run it
+   on the real processor in Active-HDL or ISE.
 
 There is also an **Assembly mode** to skip the compiler and write RISC-V directly, and a **target
 selector** that compiles the same C to **MIPS32** or **ARM** (only the assembly text: the machine
@@ -69,6 +71,7 @@ src/compiler/    C → assembly (lexer, parser, semantic analysis + one backend 
 src/assembler/   assembly → 32-bit machine code
 src/decoder/     machine code → instruction fields
 src/datapath/    the SVG diagram and which parts each instruction uses
+src/vhdl/        the program as a VHDL instruction memory (.vhd)
 src/ui/          the page: connects the steps above
 tests/           tests for every part (node:test)
 ```

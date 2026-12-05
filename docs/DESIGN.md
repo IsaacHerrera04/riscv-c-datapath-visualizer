@@ -33,6 +33,8 @@ additional compiler outputs (section 4.1).
                                                         │ signals + active wires
                                                         ▼
                                                     View (e)
+
+ 32-bit words ──► (f) VHDL export ──► instruction_memory.vhd (copy or download)
 ```
 
 ### Rules
@@ -101,7 +103,19 @@ datapath(fields)   // → { signals: { regWrite, memWrite, aluSrc, memToReg, imm
                    //    labels: one text per label slot of the SVG ("" = nothing to show)
                    //    returns { error } if the word is not one of the 33 instructions
                    //    the same file exports DATAPATH_SVG, COMPONENTS, WIRES, CONTROL_SIGNALS
+
+// (f) VHDL export
+toVhdl(instructions)  // instructions: [{ word, text, label }] (the assembled program, in order)
+                      // → text of instruction_memory.vhd: entity instruction_memory
+                      //   (addr in, data out, 32 bits each), a ROM of 256 words with the program
+                      //   at indexes 0, 1, 2… (one "-- text" comment each, labels as "-- name:"),
+                      //   others => 0, word index = addr(9 downto 2). Comments are ASCII only.
+                      //   The same file exports ENTITY_NAME and FILE_NAME.
 ```
+
+The generated file has a **generic entity name** so anyone can wire it into their own design; it has
+the same shape as the course's instruction memory (byte address in, instruction out). Loading it in
+Active-HDL or ISE runs the program compiled on the page on the real VHDL processor.
 
 Example for `sw x5, 0(x0)`:
 
@@ -497,9 +511,11 @@ src/
   assembler/               (b)
   decoder/                 (c) fields.js, segments.js, disassemble.js, index.js
   datapath/                (d) control.js, activity.js, flow.js, svg.js, index.js
+  vhdl/                    (f) index.js: the program as a VHDL instruction memory
   ui/                      (e) main.js orchestrator, styles.css, examples.js
 tests/                     node --test, one file per module (+ end-to-end and coverage)
 tests/helpers/rv32i-sim.js tiny RV32I simulator used only by tests (checks results of compiled programs)
+tests/helpers/mips-sim.js, arm-sim.js  the same for the MIPS32 and ARM outputs (assembly text)
 scripts/assemble.js        command-line tool: node scripts/assemble.js <file.s>
 scripts/compile.js         command-line tool: node scripts/compile.js <file.c> [--target riscv|mips|arm] [--machine]
 scripts/demo/              demo programs (.s for the assembler, .c for the compiler)
