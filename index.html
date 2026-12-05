@@ -21,6 +21,52 @@
   </header>
 
   <main class="layout">
+    <!-- About: what this page is and how to use it (open for first-time visitors, one click to close) -->
+    <section class="card about-card" aria-label="About this project">
+      <details open>
+        <summary><h2>About this project</h2></summary>
+        <div class="about-grid">
+          <div>
+            <h3>What is this?</h3>
+            <p>
+              A page that follows a C program all the way down to the hardware. It was built for a
+              Computer Architecture course around a <strong>single-cycle RISC-V (RV32I) processor
+              designed in VHDL</strong> (Active-HDL): the same 33 instructions, the same components and
+              the same control signals.
+            </p>
+            <p>
+              The compiler, the assembler and the diagram are written from scratch in JavaScript and run
+              entirely in your browser.
+            </p>
+          </div>
+          <div>
+            <h3>How to use it</h3>
+            <ol>
+              <li>Write a C program or pick an <strong>Example</strong>.</li>
+              <li><strong>① Compile</strong>: the C becomes RISC-V assembly (<em>Generated assembly</em> tab).</li>
+              <li><strong>② Assemble</strong>: each instruction becomes its 32-bit machine code.</li>
+              <li><strong>Click a row</strong> of the table: the <strong>Datapath</strong> below shows the
+                path that instruction takes and the value of every control signal (use ↑ ↓ to move).</li>
+              <li><strong>VHDL</strong> tab: download the program as an instruction memory and run it on the
+                processor in Active-HDL or ISE.</li>
+            </ol>
+          </div>
+          <div>
+            <h3>Good to know</h3>
+            <ul>
+              <li><strong>Assembly</strong> mode skips the compiler: write RISC-V directly.</li>
+              <li>The <strong>Target</strong> selector also compiles to MIPS32 or ARM, as text only: the
+                machine code and the diagram exist only for RISC-V.</li>
+              <li>Supported C: <code>int</code>, <code>short</code>, <code>char</code> (and unsigned),
+                arrays, <code>if</code>, <code>while</code>, <code>for</code>. No <code>*</code>,
+                <code>/</code> or <code>%</code>: the processor has no multiply or divide.</li>
+              <li>The colours of the diagram are explained right above it.</li>
+            </ul>
+          </div>
+        </div>
+      </details>
+    </section>
+
     <!-- Editor: what the user writes -->
     <section class="card editor-card" aria-labelledby="editor-title">
       <div class="card-head">
@@ -122,7 +168,12 @@
         <div class="diagram-controls">
           <button type="button" class="ghost" id="replay">▶ Replay</button>
           <label class="check"><input type="checkbox" id="neon"> Neon</label>
-          <span class="legend">Orange = data used · dashed = depends on the branch · blue = control signal at 1 · arrows point into the receiving block</span>
+          <span class="legend">
+            <span class="key data" aria-hidden="true"></span> data used ·
+            <span class="key branch" aria-hidden="true"></span> depends on the branch ·
+            <span class="key control" aria-hidden="true"></span> control signal at 1 ·
+            arrows point into the receiving block
+          </span>
         </div>
         <div class="diagram" id="diagram"></div>
 

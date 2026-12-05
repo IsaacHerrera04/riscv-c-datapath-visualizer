@@ -1,18 +1,60 @@
 /* Page styles. Colors are CSS variables, so the dark theme only changes the variables. */
 
 :root {
-  --bg: #f4f6f9; --card: #ffffff; --text: #1d2330; --muted: #667085; --border: #e3e6eb;
-  --accent: #2f6fde; --accent-soft: #e8f0fd; --data: #e8590c; --data-soft: #fff4e6;
-  --error: #c0392b; --error-soft: #fdecea; --code-bg: #f8f9fb;
+  color-scheme: light dark; /* native scrollbars and form controls follow the theme too */
+
+  /* Light palette "Active-HDL": change these 7 values to recolour the whole light theme,
+     the datapath diagram included. Everything else is derived from them. */
+  --hdl-bg: #F4F1EA;         /* page background */
+  --hdl-panel: #FBF9F4;      /* panels (cards) */
+  --hdl-border: #D9D3C4;     /* panel and box borders */
+  --hdl-text: #1F2328;       /* text */
+  --hdl-accent: #8B1E1E;     /* accent: buttons, selection, data buses of the diagram */
+  --hdl-control: #2B4FA8;    /* control signals of the diagram */
+  --hdl-component: #FFF6C2;  /* fill of the datapath components */
+  /* A very light red tint per panel: four reds of the same family, mixed with the panel colour. */
+  --hdl-tint-about: #C2455A;     /* rose */
+  --hdl-tint-program: #8B1E1E;   /* maroon (the accent) */
+  --hdl-tint-output: #B5452C;    /* brick */
+  --hdl-tint-datapath: #A32638;  /* crimson */
+  --hdl-tint-strength: 10%;      /* how much red goes into each panel */
+  --bg: var(--hdl-bg); --card: var(--hdl-panel); --text: var(--hdl-text); --border: var(--hdl-border);
+  --muted: color-mix(in srgb, var(--hdl-text) 62%, var(--hdl-panel));
+  --accent: var(--hdl-accent); --accent-soft: color-mix(in srgb, var(--hdl-accent) 10%, var(--hdl-panel));
+  --data: var(--hdl-accent); --data-soft: color-mix(in srgb, var(--hdl-accent) 9%, var(--hdl-panel));
+  --control: var(--hdl-control);
+  --code-bg: color-mix(in srgb, var(--hdl-bg) 50%, var(--hdl-panel));
+  --error: #c0392b; --error-soft: #fdecea;
   --opcode: #8e44ad; --rd: #2f6fde; --rs1: #16a085; --rs2: #d35400; --funct: #7f8c8d; --imm: #c0392b;
-  --on-accent: #ffffff; --radius: 12px;
+  --on-accent: #ffffff;
+  --radius: 6px;      /* panels */
+  --radius-sm: 4px;   /* boxes inside panels: editor, tables, buttons, inputs */
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #10131a; --card: #1a1f28; --text: #e6e9ef; --muted: #98a2b3; --border: #2b323e;
-    --accent: #6ea0ff; --accent-soft: #1c2a44; --data: #ff8a4c; --data-soft: #3a2414;
-    --error: #ff7b6b; --error-soft: #3a1d1a; --code-bg: #141821; --on-accent: #0b1530;
+    /* Dark palette "Oscilloscope": warm dark greys with a single phosphor-green accent.
+       Change these 11 values to recolour the whole dark theme, the datapath diagram included. */
+    --bg: #121412;          /* page background */
+    --panel: #1A1D1A;       /* background of the 4 panels */
+    --border: #2A2E29;      /* panel border, the same on the 4 */
+    --text: #E6E4DC;        /* main text */
+    --text-muted: #8A8C84;  /* secondary text and panel titles */
+    --accent: #7FD18B;      /* main button, selected row, active paths of the datapath */
+    --on-accent: #0F2A14;   /* text on the green button */
+    --signal: #E0A43A;      /* control signals of the datapath and their values */
+    --inactive: #3A3F39;    /* components and wires the instruction does not use */
+    --component: #20241F;   /* fill of the datapath blocks */
+    --danger: #E06C5A;      /* compiler errors */
+
+    /* The names the rest of the stylesheet uses, connected to the palette above. */
+    --card: var(--panel); --muted: var(--text-muted);
+    --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--panel));
+    --data: var(--accent); --data-soft: color-mix(in srgb, var(--accent) 12%, var(--panel));
+    --control: var(--signal);
+    --error: var(--danger); --error-soft: color-mix(in srgb, var(--danger) 14%, var(--panel));
+    --code-bg: color-mix(in srgb, var(--bg) 60%, var(--panel));
+    /* instruction fields keep their own colours (they label bits, not states) */
     --opcode: #c39bd3; --rd: #6ea0ff; --rs1: #48c9b0; --rs2: #f0a35e; --funct: #aab4be; --imm: #ff7b6b;
   }
 }
@@ -23,6 +65,8 @@ body {
   font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 button, select, input, textarea { font: inherit; color: inherit; }
+/* Thin scrollbars in the page colours (inherited by every scrolling box), in light and dark mode. */
+html { scrollbar-color: var(--border) transparent; scrollbar-width: thin; }
 .mono, code, kbd, textarea, pre { font-family: var(--mono); } /* after "font: inherit", so it wins */
 
 /* ---------- header and footer ---------- */
@@ -33,8 +77,8 @@ button, select, input, textarea { font: inherit; color: inherit; }
 }
 .brand { display: flex; align-items: center; gap: 14px; }
 .logo {
-  font: 700 13px/1 var(--mono); letter-spacing: .04em; color: #fff;
-  background: linear-gradient(135deg, var(--accent), var(--data)); padding: 12px 10px; border-radius: 10px;
+  font: 700 13px/1 var(--mono); letter-spacing: .04em; color: var(--on-accent);
+  background: linear-gradient(135deg, var(--accent), var(--data)); padding: 12px 10px; border-radius: var(--radius-sm);
 }
 h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
 .tagline { margin: 2px 0 0; color: var(--muted); }
@@ -52,34 +96,120 @@ h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
   max-width: 1440px; margin: 0 auto; padding: 16px 28px 24px;
   display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: start;
 }
-.instruction-card { grid-column: 1 / -1; }
+.instruction-card, .about-card { grid-column: 1 / -1; }
 @media (max-width: 1000px) {
   .layout { grid-template-columns: minmax(0, 1fr); padding: 12px 14px; }
   .site-header, .site-footer { padding-left: 14px; padding-right: 14px; }
 }
 
 .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px 20px; }
+
+/* Light theme: each panel redefines --card with its own red tint, so everything inside that uses
+   --card (the sticky table header, the pressed C/Assembly button) gets the same tint. */
+@media (prefers-color-scheme: light) {
+  .about-card { --card: color-mix(in srgb, var(--hdl-tint-about) var(--hdl-tint-strength), var(--hdl-panel)); }
+  .editor-card { --card: color-mix(in srgb, var(--hdl-tint-program) var(--hdl-tint-strength), var(--hdl-panel)); }
+  .output-card { --card: color-mix(in srgb, var(--hdl-tint-output) var(--hdl-tint-strength), var(--hdl-panel)); }
+  .instruction-card { --card: color-mix(in srgb, var(--hdl-tint-datapath) var(--hdl-tint-strength), var(--hdl-panel)); }
+}
+
+/* Dark theme: the diagram takes its colours from the "Oscilloscope" palette (Neon mode still wins,
+   for the same reason as in the light theme below). Control-signal values in the table use --signal. */
+@media (prefers-color-scheme: dark) {
+  .diagram .datapath {
+    --dp-block: var(--component);
+    --dp-edge: var(--inactive);
+    --dp-text: var(--text);
+    --dp-muted: var(--text-muted);
+    --dp-idle: var(--inactive);
+    --dp-data: var(--accent);
+    --dp-data-fill: color-mix(in srgb, var(--accent) 14%, var(--component));
+    --dp-ctrl: var(--signal);
+    --dp-ctrl-fill: color-mix(in srgb, var(--signal) 14%, var(--component));
+    --dp-spark: color-mix(in srgb, var(--accent) 35%, white);
+    --dp-glow: color-mix(in srgb, var(--accent) 45%, transparent);
+    --dp-ctrl-glow: color-mix(in srgb, var(--signal) 45%, transparent);
+  }
+  .signals-table .value.on { background: color-mix(in srgb, var(--signal) 15%, var(--panel)); color: var(--signal); }
+}
+
+/* Neon mode follows each palette too. ".diagram .datapath.neon" (3 classes) outweighs the SVG's own
+   ".datapath.neon" (2), so these win; the glow and the animation come unchanged from the SVG.
+   Every colour is mixed from the palette variables, so changing the palette also changes Neon. */
+@media (prefers-color-scheme: light) {
+  /* "Active-HDL at night": warm near-black, dark blocks with a hint of the component yellow, and
+     luminous versions of the accent red and the control blue (the originals do not glow on black). */
+  .diagram .datapath.neon {
+    --neon-night: color-mix(in srgb, var(--hdl-text) 88%, var(--hdl-accent));
+    --dp-block: color-mix(in srgb, var(--hdl-component) 8%, var(--neon-night));
+    --dp-edge: color-mix(in srgb, var(--hdl-component) 24%, var(--neon-night));
+    --dp-text: var(--hdl-bg);
+    --dp-muted: color-mix(in srgb, var(--hdl-bg) 55%, var(--neon-night));
+    --dp-idle: color-mix(in srgb, var(--hdl-component) 14%, var(--neon-night));
+    --dp-data: color-mix(in srgb, var(--hdl-accent) 30%, #ff6a5c);
+    --dp-data-fill: color-mix(in srgb, var(--dp-data) 16%, var(--neon-night));
+    --dp-ctrl: color-mix(in srgb, var(--hdl-control) 30%, #7fa8ff);
+    --dp-ctrl-fill: color-mix(in srgb, var(--dp-ctrl) 16%, var(--neon-night));
+    --dp-spark: #fff4ea; --dp-glow: var(--dp-data); --dp-ctrl-glow: var(--dp-ctrl);
+  }
+  .diagram .datapath.neon .backdrop { fill: color-mix(in srgb, var(--neon-night) 80%, black); }
+}
+@media (prefers-color-scheme: dark) {
+  /* "Oscilloscope screen": the same phosphor green and amber, brighter and glowing on deeper black. */
+  .diagram .datapath.neon {
+    --dp-block: color-mix(in srgb, var(--component) 70%, black);
+    --dp-edge: var(--inactive);
+    --dp-text: var(--text);
+    --dp-muted: var(--text-muted);
+    --dp-idle: color-mix(in srgb, var(--inactive) 75%, black);
+    --dp-data: color-mix(in srgb, var(--accent) 75%, #c8ffd0);
+    --dp-data-fill: color-mix(in srgb, var(--accent) 16%, black);
+    --dp-ctrl: color-mix(in srgb, var(--signal) 80%, #ffd98a);
+    --dp-ctrl-fill: color-mix(in srgb, var(--signal) 16%, black);
+    --dp-spark: #f2fff4; --dp-glow: var(--dp-data); --dp-ctrl-glow: var(--dp-ctrl);
+  }
+  .diagram .datapath.neon .backdrop { fill: color-mix(in srgb, var(--bg) 55%, black); }
+}
+
+/* The diagram defines its own colours inside the SVG (--dp-*). In the light theme they come from the
+   palette above. ".diagram .datapath" has the same weight as the SVG's own ".datapath.neon", and the
+   SVG's style comes later in the page, so Neon mode still wins. */
+@media (prefers-color-scheme: light) {
+  .diagram .datapath {
+    --dp-block: var(--hdl-component);
+    --dp-edge: color-mix(in srgb, var(--hdl-border) 55%, var(--hdl-text));
+    --dp-text: var(--hdl-text);
+    --dp-muted: color-mix(in srgb, var(--hdl-text) 55%, var(--hdl-panel));
+    --dp-idle: var(--hdl-border);
+    --dp-data: var(--hdl-accent);
+    --dp-data-fill: color-mix(in srgb, var(--hdl-accent) 12%, var(--hdl-component));
+    --dp-ctrl: var(--hdl-control);
+    --dp-ctrl-fill: color-mix(in srgb, var(--hdl-control) 12%, var(--hdl-panel));
+    --dp-glow: color-mix(in srgb, var(--hdl-accent) 35%, transparent);
+    --dp-ctrl-glow: color-mix(in srgb, var(--hdl-control) 35%, transparent);
+  }
+}
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
 h2 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
 h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .subhead { margin-top: 22px; }
 .empty {
   margin: 0; padding: 36px 16px; text-align: center; color: var(--muted);
-  border: 2px dashed var(--border); border-radius: 10px;
+  border: 2px dashed var(--border); border-radius: var(--radius-sm);
 }
 
 /* ---------- controls ---------- */
 
-.segmented { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 3px; }
+.segmented { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 3px; }
 .segmented button {
-  border: 0; background: transparent; padding: 5px 16px; border-radius: 6px; cursor: pointer;
+  border: 0; background: transparent; padding: 5px 16px; border-radius: var(--radius-sm); cursor: pointer;
   font-weight: 600; font-size: 14px; color: var(--muted);
 }
 .segmented button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
 
 .tabs { display: inline-flex; gap: 4px; }
 .tabs button {
-  border: 0; background: transparent; padding: 6px 12px; border-radius: 7px; cursor: pointer;
+  border: 0; background: transparent; padding: 6px 12px; border-radius: var(--radius-sm); cursor: pointer;
   font-weight: 600; font-size: 14px; color: var(--muted);
 }
 .tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
@@ -90,19 +220,19 @@ h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .editor-options:has(.field[hidden]) { grid-template-columns: minmax(0, 1fr); }
 .field { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
 select {
-  width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+  width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm);
   padding: 7px 10px; font-size: 14px; font-weight: 400;
 }
 
 button.primary {
-  background: var(--accent); color: var(--on-accent); border: 0; border-radius: 8px; padding: 9px 22px;
+  background: var(--accent); color: var(--on-accent); border: 0; border-radius: var(--radius-sm); padding: 9px 22px;
   font-weight: 700; cursor: pointer;
 }
 button.primary:hover:not(:disabled) { filter: brightness(1.08); }
 button.primary:disabled { opacity: .4; cursor: not-allowed; }
 button[hidden] { display: none; }
 button.ghost {
-  background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 5px 12px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 5px 12px;
   cursor: pointer; font-weight: 600; font-size: 14px;
 }
 button.ghost:disabled { opacity: .45; cursor: default; }
@@ -111,10 +241,29 @@ button.ghost:disabled { opacity: .45; cursor: default; }
 .vhdl-actions p { margin: 0 auto 0 0; color: var(--muted); font-size: 13px; }
 button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* ---------- about ---------- */
+
+.about-card { padding-top: 14px; padding-bottom: 14px; }
+.about-card summary { cursor: pointer; display: flex; align-items: center; gap: 8px; list-style: none; }
+.about-card summary::-webkit-details-marker { display: none; }
+.about-card summary::before { content: "▸"; color: var(--muted); transition: transform .15s; }
+.about-card details[open] summary::before { transform: rotate(90deg); }
+.about-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px;
+  margin-top: 14px; font-size: 14px; line-height: 1.55;
+}
+.about-grid h3 { color: var(--text); font-size: 14px; }
+.about-grid p, .about-grid ul, .about-grid ol { margin: 0 0 8px; }
+.about-grid ul, .about-grid ol { padding-left: 20px; display: grid; gap: 4px; }
+.about-grid code { background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; font-size: 13px; }
+@media (max-width: 1000px) {
+  .about-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+
 /* ---------- editor ---------- */
 
 .editor {
-  display: flex; height: 440px; border: 1px solid var(--border); border-radius: 10px;
+  display: flex; height: 440px; border: 1px solid var(--border); border-radius: var(--radius-sm);
   background: var(--code-bg); overflow: hidden;
 }
 .editor:focus-within { border-color: var(--accent); }
@@ -133,7 +282,7 @@ button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2p
 kbd { font-size: 12px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; background: var(--bg); }
 .status { color: var(--muted); font-size: 13px; margin-left: auto; }
 
-.errors { margin-top: 14px; border: 1px solid var(--error); background: var(--error-soft); border-radius: 10px; padding: 12px 14px; }
+.errors { margin-top: 14px; border: 1px solid var(--error); background: var(--error-soft); border-radius: var(--radius-sm); padding: 12px 14px; }
 .errors h3 { color: var(--error); }
 .errors ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
 .line-link {
@@ -143,7 +292,7 @@ kbd { font-size: 12px; border: 1px solid var(--border); border-bottom-width: 2px
 
 /* ---------- output ---------- */
 
-.table-wrap { max-height: 540px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+.table-wrap { max-height: 540px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
 th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
@@ -160,7 +309,7 @@ th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-ali
 
 .asm-output {
   margin: 0; max-height: 540px; overflow: auto; background: var(--code-bg); border: 1px solid var(--border);
-  border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.55;
+  border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13px; line-height: 1.55;
 }
 
 /* ---------- instruction ---------- */
@@ -172,7 +321,7 @@ th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-ali
 .badge { padding: 2px 10px; border-radius: 999px; background: var(--bg); font-size: 13px; font-weight: 600; }
 
 .segments { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 18px; }
-.segment { border-radius: 8px; padding: 6px 10px; text-align: center; border-top: 4px solid var(--seg); background: var(--bg); }
+.segment { border-radius: var(--radius-sm); padding: 6px 10px; text-align: center; border-top: 4px solid var(--seg); background: var(--bg); }
 .segment .bits { font-size: 15px; letter-spacing: .08em; }
 .segment .field { font-size: 12px; color: var(--seg); font-weight: 700; }
 .segment .value { font-size: 12px; color: var(--muted); }
@@ -180,13 +329,17 @@ th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-ali
 .diagram-controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }
 .check { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); cursor: pointer; }
 .legend { color: var(--muted); font-size: 13px; }
+/* Line samples in the theme colours, so the legend never names a colour that is not on screen. */
+.key { display: inline-block; width: 18px; vertical-align: middle; margin: 0 2px 2px 6px; border-top: 3px solid var(--data); }
+.key.branch { border-top-style: dashed; }
+.key.control { border-top: 2px solid var(--control); }
 .diagram svg { display: block; width: 100%; height: auto; }
 
 .signals-table td { font-size: 14px; }
 .signals-table .signal { font-weight: 600; }
 .signals-table .vhdl, .signals-table .meaning { color: var(--muted); }
 .signals-table .value {
-  display: inline-block; min-width: 34px; text-align: center; padding: 2px 10px; border-radius: 6px;
+  display: inline-block; min-width: 34px; text-align: center; padding: 2px 10px; border-radius: var(--radius-sm);
   font-weight: 700; background: var(--bg); color: var(--muted);
 }
 .signals-table .value.on { background: var(--data-soft); color: var(--data); }

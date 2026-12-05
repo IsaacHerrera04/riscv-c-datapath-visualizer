@@ -471,6 +471,7 @@ $("download-vhdl").addEventListener("click", () => {
 //   ?mode=asm     ?example=errors-c     ?example=all-instructions&row=29   (row 0 = first)
 //   ?example=max-of-array&target=mips&steps=1   (only targets that have a backend)
 //   ?example=fibonacci&steps=2&tab=vhdl         (open the VHDL of the assembled program)
+//   ?example=all-instructions&row=29&neon=1    (diagram in Neon mode)
 const params = new URLSearchParams(location.search);
 const linked = EXAMPLES.find(({ id }) => id === params.get("example")) ?? null;
 await setMode(linked?.mode ?? (params.get("mode") === "asm" ? "asm" : "c"), linked);
@@ -481,3 +482,7 @@ if (steps >= 1 && state.mode === "c") compileStep();
 if (steps >= 2) assembleStep();
 if (params.has("row")) selectRow(Number(params.get("row")));
 if (params.get("tab") === "vhdl" && !$("tab-vhdl").hidden) showTab("vhdl");
+if (params.has("neon")) {
+  $("neon").checked = true;
+  svg.classList.add("neon");
+}
