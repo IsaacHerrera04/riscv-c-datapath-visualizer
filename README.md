@@ -24,7 +24,7 @@ page around the same design: same 33 instructions, same components, same control
 3. **Decode:** every word is split into its fields (opcode, registers, immediate…).
 4. **Datapath:** click an instruction and the diagram highlights the path it follows through the
    processor and the value of every control signal.
-5. **VHDL:** download the program as a VHDL instruction memory (`instruction_memory.vhd`) and run it
+5. **③ Generate VHDL:** copy or download the program as a VHDL instruction memory (`instruction_memory.vhd`) and run it
    on the real processor in Active-HDL or ISE.
 
 There is also an **Assembly mode** to skip the compiler and write RISC-V directly, and a **target

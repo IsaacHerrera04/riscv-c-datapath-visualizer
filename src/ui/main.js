@@ -24,10 +24,12 @@ const $ = (id) => document.getElementById(id);
 // What the page remembers. drafts: the text of each mode, so switching C ↔ Assembly loses nothing.
 // compiledAsm: assembly of the last successful Compile (null = nothing to assemble yet, or the C
 // was edited after compiling). rows: the program in the table; selected: row on the diagram (-1 = none).
+// vhdlReady: the VHDL tab holds the program of the editor's current text (false once it is edited).
 const state = {
   mode: "c",
   drafts: { c: "", asm: "" },
   compiledAsm: null,
+  vhdlReady: false,
   rows: [],
   selected: -1,
 };
@@ -119,10 +121,11 @@ function updateGutter() {
 
 $("source").addEventListener("input", () => {
   updateGutter();
+  state.vhdlReady = false; // the assembled program no longer matches the editor
   if (state.mode === "c" && state.compiledAsm !== null) {
     state.compiledAsm = null; // the assembly no longer matches the C: compile again first
-    updateButtons();
   }
+  updateButtons();
   setStatus(`Edited: press ${state.mode === "c" ? "Compile" : "Assemble"} again`);
 });
 $("source").addEventListener("scroll", () => { $("gutter").scrollTop = $("source").scrollTop; });
@@ -140,6 +143,7 @@ $("source").addEventListener("keydown", (event) => {
 
 $("compile").addEventListener("click", compileStep);
 $("assemble").addEventListener("click", assembleStep);
+$("generate-vhdl").addEventListener("click", showVhdl);
 
 // Ctrl + Enter does the next step: Compile if there is nothing compiled yet, otherwise Assemble.
 document.addEventListener("keydown", (event) => {
@@ -205,6 +209,16 @@ function updateButtons() {
   $("compile").hidden = !isC;
   $("assemble").textContent = isC ? "② Assemble" : "Assemble";
   $("assemble").disabled = isC && state.compiledAsm === null;
+  $("generate-vhdl").textContent = isC ? "③ Generate VHDL" : "Generate VHDL";
+  $("generate-vhdl").disabled = !state.vhdlReady; // only for the program of the current text
+}
+
+// Step 3: the VHDL file is already built by Assemble (showProgram); this button opens its tab and
+// brings the Output card into view (on a narrow screen it sits below the editor).
+function showVhdl() {
+  if (!state.vhdlReady) return;
+  showTab("vhdl");
+  $("tab-vhdl").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 // New text in the editor (example, mode switch): nothing has been compiled for it yet.
@@ -265,6 +279,8 @@ function clearOutput({ keepAssembly = false } = {}) {
   if (!$("panel-vhdl").hidden) showTab("machine");
   $("tab-vhdl").hidden = true;
   $("vhdl-output").textContent = "";
+  state.vhdlReady = false;
+  $("generate-vhdl").disabled = true;
   $("instruction-view").hidden = true;
   $("instruction-empty").hidden = false;
   updateNavigation();
@@ -281,6 +297,8 @@ function showProgram(rows, cSource) {
   $("program-wrap").hidden = false;
   $("vhdl-output").textContent = toVhdl(rows, { source: cSource }); // rows carry word, label, text
   $("tab-vhdl").hidden = false;
+  state.vhdlReady = true;
+  $("generate-vhdl").disabled = false;
   setStatus(`${rows.length} instructions · ${rows.length * 4} bytes`);
   selectRow(0);
 }

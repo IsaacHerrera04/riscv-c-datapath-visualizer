@@ -47,7 +47,7 @@
               <li><strong>② Assemble</strong>: each instruction becomes its 32-bit machine code.</li>
               <li><strong>Click a row</strong> of the table: the <strong>Datapath</strong> below shows the
                 path that instruction takes and the value of every control signal (use ↑ ↓ to move).</li>
-              <li><strong>VHDL</strong> tab: download the program as an instruction memory and run it on the
+              <li><strong>③ Generate VHDL</strong>: copy or download the program as an instruction memory and run it on the
                 processor in Active-HDL or ISE.</li>
             </ol>
           </div>
@@ -97,6 +97,7 @@
       <div class="editor-actions">
         <button type="button" class="primary" id="compile">① Compile</button>
         <button type="button" class="primary" id="assemble" disabled>② Assemble</button>
+        <button type="button" class="primary" id="generate-vhdl" disabled>③ Generate VHDL</button>
         <span class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> = next step</span>
         <span class="status" id="status" role="status"></span>
       </div>
@@ -112,8 +113,8 @@
       <div class="card-head">
         <h2 id="output-title">Output</h2>
         <div class="tabs" role="tablist" aria-label="Output views">
-          <button type="button" role="tab" id="tab-machine" aria-controls="panel-machine" aria-selected="true">Machine code</button>
           <button type="button" role="tab" id="tab-asm" aria-controls="panel-asm" aria-selected="false">Generated assembly</button>
+          <button type="button" role="tab" id="tab-machine" aria-controls="panel-machine" aria-selected="true">Machine code</button>
           <button type="button" role="tab" id="tab-vhdl" aria-controls="panel-vhdl" aria-selected="false" hidden>VHDL</button>
         </div>
       </div>
