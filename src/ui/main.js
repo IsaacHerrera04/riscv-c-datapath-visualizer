@@ -194,7 +194,9 @@ function assembleStep() {
     ...splitSource(entry.source), // label, text
     decoded: decode(entry.word),
   }));
-  showProgram(rows);
+  // From C, the editor still holds the compiled program (any edit clears compiledAsm): it goes
+  // into the VHDL file as a comment. In assembly mode the ROM comments already show the source.
+  showProgram(rows, fromC ? $("source").value : null);
 }
 
 // Compile only exists in C mode; Assemble waits for a fresh Compile there.
@@ -270,14 +272,14 @@ function clearOutput({ keepAssembly = false } = {}) {
 
 // ---------- program table ----------
 
-function showProgram(rows) {
+function showProgram(rows, cSource) {
   clearOutput({ keepAssembly: true });
   showTab("machine");
   state.rows = rows;
   $("program-rows").replaceChildren(...rows.map(rowElement));
   $("program-empty").hidden = true;
   $("program-wrap").hidden = false;
-  $("vhdl-output").textContent = toVhdl(rows); // rows carry word, label, text
+  $("vhdl-output").textContent = toVhdl(rows, { source: cSource }); // rows carry word, label, text
   $("tab-vhdl").hidden = false;
   setStatus(`${rows.length} instructions · ${rows.length * 4} bytes`);
   selectRow(0);

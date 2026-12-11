@@ -105,7 +105,9 @@ datapath(fields)   // → { signals: { regWrite, memWrite, aluSrc, memToReg, imm
                    //    the same file exports DATAPATH_SVG, COMPONENTS, WIRES, CONTROL_SIGNALS
 
 // (f) VHDL export
-toVhdl(instructions)  // instructions: [{ word, text, label }] (the assembled program, in order)
+toVhdl(instructions, { source })  // instructions: [{ word, text, label }] (assembled program, in order)
+                      // source (optional, C mode only): the compiled C program; it goes at the top
+                      //   of the file as a "-- Source program (C):" comment block (ASCII, tabs → spaces)
                       // → text of instruction_memory.vhd: entity instruction_memory
                       //   (addr in, data out, 32 bits each), a ROM of 256 words with the program
                       //   at indexes 0, 1, 2… (one "-- text" comment each, labels as "-- name:"),

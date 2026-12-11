@@ -191,6 +191,8 @@ h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
 }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
 h2 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+/* small explanation next to a card title, e.g. "one instruction per clock cycle" */
+h2 .title-note { margin-left: 8px; font-size: 12px; text-transform: none; letter-spacing: 0; font-weight: normal; opacity: .8; }
 h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .subhead { margin-top: 22px; }
 .empty {

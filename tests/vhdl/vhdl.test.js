@@ -127,3 +127,45 @@ test("labels written as 'name: instruction' appear as a comment before it", () =
   const vhdl = toVhdl(instructionsOf("loop: addi x5, x5, 1\n      beq x0, x0, loop\n"));
   assert.match(vhdl, /-- loop:\n {8}0 => x"00128293", -- addi x5, x5, 1\n {8}1 => x"FE000EE3", -- beq x0, x0, loop\n/);
 });
+
+// ---------- the C program as a comment at the top ----------
+
+const ONE_WORD = [{ word: 0x00000063, text: "beq x0, x0, halt", label: "halt" }];
+
+test("with a C source, the file starts with it as a comment block, before 'library IEEE'", () => {
+  const vhdl = toVhdl(ONE_WORD, { source: "int main() {\n    int a = 5;\n\n    return 0;\n}\n" });
+  assert.match(vhdl, new RegExp([
+    "-- addr is the byte address from the PC; the word index is addr\\(9 downto 2\\)\\.",
+    "",
+    "-- Source program \\(C\\):",
+    "--",
+    "--   int main\\(\\) \\{",
+    "--       int a = 5;",
+    "--",                                    // a blank C line stays inside the comment block
+    "--       return 0;",
+    "--   \\}",
+    "",
+    "library IEEE;",
+  ].join("\n")));
+});
+
+test("without a source (assembly mode) or with an empty one, there is no source block", () => {
+  for (const vhdl of [toVhdl(ONE_WORD), toVhdl(ONE_WORD, { source: null }), toVhdl(ONE_WORD, { source: "  \n\n" })]) {
+    assert.doesNotMatch(vhdl, /Source program/);
+  }
+});
+
+test("source lines are ASCII, tabs become spaces, Windows line ends are removed", () => {
+  const vhdl = toVhdl(ONE_WORD, { source: "\n\nint main() {\r\n\tint año = 1; // ñ\r\n}\r\n" });
+  assert.match(vhdl, /-- Source program \(C\):\n--\n--   int main\(\) \{\n--       int a\?o = 1; \/\/ \?\n--   \}\n\nlibrary/);
+  assert.equal(/[^\x00-\x7F]/.test(vhdl), false);
+  assert.equal(vhdl.includes("\r"), false);
+});
+
+test("every line of the source block is a VHDL comment, so the file still parses", () => {
+  const source = demo("all-types.c");
+  const vhdl = toVhdl(instructionsOf(compile(source).asm), { source });
+  const header = vhdl.slice(0, vhdl.indexOf("library IEEE;")).split("\n");
+  assert.ok(header.every((line) => line === "" || line.startsWith("--")));
+  assert.equal(header.filter((line) => line.startsWith("--   ")).length, source.trimEnd().split("\n").filter((l) => l.trim()).length);
+});

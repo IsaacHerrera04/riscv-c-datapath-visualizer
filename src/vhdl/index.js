@@ -8,6 +8,9 @@
 // The entity has a generic name (instruction_memory) and the same shape as the course's instruction
 // memory: a byte address in, the 32-bit instruction out. Each user wires it into their own design.
 //
+// From C mode the page also passes the C program; it goes at the top of the file as a comment, so the
+// .vhd explains itself: toVhdl(instructions, { source: "int main() { ... }" }).
+//
 // The ROM has as many words as the hardware's instruction memory (256), so the word index is
 // addr(9 downto 2): bits 1..0 are always 00 because the PC moves 4 bytes at a time.
 
@@ -20,7 +23,7 @@ const WORDS = HARDWARE.INSTRUCTION_MEMORY_WORDS;                 // 256
 const LOW_BIT = Math.log2(HARDWARE.PC_INCREMENT);                 // 2: byte address → word index
 const HIGH_BIT = LOW_BIT + Math.log2(WORDS) - 1;                  // 9: 8 bits of index
 
-export function toVhdl(instructions) {
+export function toVhdl(instructions, { source = null } = {}) {
   const indexWidth = String(instructions.length - 1).length;
   const romLines = [];
   instructions.forEach(({ word, text, label }, index) => {
@@ -35,6 +38,7 @@ export function toVhdl(instructions) {
     "-- https://isaacherrera04.github.io/riscv-c-datapath-visualizer/",
     `-- addr is the byte address from the PC; the word index is addr(${HIGH_BIT} downto ${LOW_BIT}).`,
     "",
+    ...sourceComment(source),
     "library IEEE;",
     "use IEEE.STD_LOGIC_1164.ALL;",
     "use IEEE.NUMERIC_STD.ALL;",
@@ -68,6 +72,20 @@ export function toVhdl(instructions) {
     "end architecture rtl;",
     "",
   ].join("\n");
+}
+
+// The C program as a block of "--" comments, followed by a blank line. No source → no block.
+function sourceComment(source) {
+  if (source === null || source.trim() === "") return [];
+  const lines = source.replace(/\t/g, "    ").trimEnd().split("\n")
+    .map((line) => ascii(line.trimEnd()));
+  while (lines[0] === "") lines.shift();                           // skip leading blank lines
+  return [
+    "-- Source program (C):",
+    "--",
+    ...lines.map((line) => (line === "" ? "--" : `--   ${line}`)),
+    "",
+  ];
 }
 
 // 0x00500293 → "00500293" (8 uppercase hex digits). ">>> 0" reads the word as unsigned.
