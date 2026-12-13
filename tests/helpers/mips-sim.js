@@ -34,8 +34,9 @@ const ZERO_EXTENDED = new Set(["andi", "ori", "xori"]);
 const SHIFT_BY_CONSTANT = new Set(["sll", "srl", "sra"]);
 
 // Runs until "halt: beq $zero, $zero, halt" (a jump to itself) or until maxSteps.
+// dataBase (optional): data addresses start there instead of 0 (the CPUlator copy uses 0x1000).
 // Throws on anything the backend must never produce: in a test, that is a bug worth seeing.
-export function runMips(asm, { maxSteps = 100_000 } = {}) {
+export function runMips(asm, { maxSteps = 100_000, dataBase = 0 } = {}) {
   const { program, labels } = parseProgram(asm);
   const registers = new Array(32).fill(0);
   const memory = new Uint8Array(HARDWARE.DATA_MEMORY_BYTES);
@@ -45,7 +46,7 @@ export function runMips(asm, { maxSteps = 100_000 } = {}) {
     const instruction = program[pc];
     if (instruction === undefined) throw new Error(`pc ${pc} is outside the program`);
     if (isHalt(instruction, pc, labels)) return { registers, memory, steps, halted: true };
-    pc = execute(instruction, pc, registers, memory, labels);
+    pc = execute(instruction, pc, registers, memory, labels, dataBase);
     registers[0] = 0; // $zero always reads 0
   }
   return { registers, memory, steps: maxSteps, halted: false };
@@ -58,7 +59,7 @@ function parseProgram(asm) {
   const labels = new Map();
   for (const [index, raw] of asm.split("\n").entries()) {
     const text = raw.replace(/#.*/, "").trim(); // MIPS comments start with "#"
-    if (text === "") continue;
+    if (text === "" || text.startsWith(".")) continue; // ".global _start": a directive, not code
     const label = /^([A-Za-z_][A-Za-z0-9_]*):$/.exec(text);
     if (label) {
       labels.set(label[1], program.length);
@@ -87,7 +88,7 @@ function parseInstruction(text, line) {
     return REGISTER_NUMBER.get(name);
   };
   const int = (value) => {
-    if (!/^-?\d+$/.test(value)) throw new Error(`line ${line}: invalid immediate '${value}'`);
+    if (!/^(-?\d+|0x[0-9A-Fa-f]+)$/.test(value)) throw new Error(`line ${line}: invalid immediate '${value}'`);
     return Number(value);
   };
 
@@ -125,7 +126,7 @@ function isHalt({ op, rs, rt, label }, pc, labels) {
 }
 
 // Executes one instruction and returns the next pc.
-function execute(instruction, pc, r, memory, labels) {
+function execute(instruction, pc, r, memory, labels, dataBase) {
   const { op, rd, rs, rt, imm, label } = instruction;
   switch (FORMATS.get(op)) {
     case "rrr":
@@ -135,8 +136,8 @@ function execute(instruction, pc, r, memory, labels) {
       r[rd] = alu(op, r[rs], imm);
       return pc + 1;
     case "rm":
-      if (op.startsWith("s")) store(op, memory, r[rs] + imm, r[rd]);
-      else r[rd] = load(op, memory, r[rs] + imm);
+      if (op.startsWith("s")) store(op, memory, r[rs] + imm - dataBase, r[rd]);
+      else r[rd] = load(op, memory, r[rs] + imm - dataBase);
       return pc + 1;
     case "rrl": {
       const equal = r[rs] === r[rt];

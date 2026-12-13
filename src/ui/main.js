@@ -14,6 +14,7 @@ import { compile, hasBackend } from "../compiler/index.js";
 import { assemble } from "../assembler/index.js";
 import { decode, disassemble } from "../decoder/index.js";
 import { toVhdl, FILE_NAME } from "../vhdl/index.js";
+import { forSimulator } from "../simulators/index.js";
 import {
   datapath, DATAPATH_SVG, COMPONENTS, WIRES, CONTROL_SIGNALS, aluControlBits,
 } from "../datapath/index.js";
@@ -85,11 +86,13 @@ for (const button of document.querySelectorAll("[data-language]")) {
 // compiledAsm: assembly of the last successful Compile (null = nothing to assemble yet, or the C
 // was edited after compiling). rows: the program in the table; selected: row on the diagram (-1 = none).
 // vhdlReady: the VHDL tab holds the program of the editor's current text (false once it is edited).
+// simulator: the generated assembly adapted for a web simulator, { text, simulator } (null = none).
 const state = {
   mode: "c",
   drafts: { c: "", asm: "" },
   compiledAsm: null,
   vhdlReady: false,
+  simulator: null,
   rows: [],
   selected: -1,
 };
@@ -237,6 +240,7 @@ function compileStep() {
 
   clearOutput();
   $("asm-output").textContent = compiled.asm;
+  showSimulatorButton(forSimulator(compiled.asm, target));
   showTab("asm");
   if (target === DEFAULT_TARGET) {
     state.compiledAsm = compiled.asm;
@@ -346,7 +350,10 @@ function clearOutput({ keepAssembly = false } = {}) {
   $("program-wrap").hidden = true;
   $("program-empty").hidden = false;
   setText($("program-empty"), state.mode === "c" ? "empty.c" : "empty.asm");
-  if (!keepAssembly) $("asm-output").textContent = "";
+  if (!keepAssembly) {
+    $("asm-output").textContent = "";
+    showSimulatorButton(null);
+  }
   // The VHDL belongs to an assembled program: hide it until there is a new one.
   if (!$("panel-vhdl").hidden) showTab("machine");
   $("tab-vhdl").hidden = true;
@@ -563,6 +570,51 @@ $("download-vhdl").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   setStatus("status.downloaded", FILE_NAME);
 });
+
+// ---------- open the generated assembly in a web simulator ----------
+
+// Which help text explains each simulator's steps.
+const SIMULATOR_HELP = new Map([["Venus", "simulator.help.venus"], ["CPUlator", "simulator.help.cpulator"]]);
+
+// adapted: the result of forSimulator (null hides the button and its help).
+function showSimulatorButton(adapted) {
+  state.simulator = adapted;
+  $("simulator-actions").hidden = adapted === null;
+  $("simulator-help").hidden = true;
+  if (adapted !== null) setText($("open-simulator"), "simulator.open", adapted.simulator.name);
+}
+
+// COPY FIRST, then open: the clipboard only accepts text while this page has the focus, and the new
+// tab takes it away (writing after window.open fails with "Document is not focused").
+// The click still counts as the user's action for window.open a moment later (after the await).
+$("open-simulator").addEventListener("click", async () => {
+  if (state.simulator === null) return;
+  const { text, simulator } = state.simulator;
+  const copied = await copyText(text);
+  window.open(simulator.url, "_blank", "noopener");
+  if (!copied) return setStatus("status.simulatorCopyFailed", simulator.name);
+  const base = `0x${simulator.dataBase.toString(16).toUpperCase()}`;
+  setText($("simulator-help"), SIMULATOR_HELP.get(simulator.name), base, simulator.resultRegister);
+  $("simulator-help").hidden = false;
+});
+
+// true if the text reached the clipboard. Plan B when the modern API is refused: the old way,
+// a hidden <textarea> selected and copied with document.execCommand("copy").
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = Object.assign(document.createElement("textarea"), { value: text });
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.append(area);
+    area.select();
+    const copied = document.execCommand("copy");
+    area.remove();
+    return copied;
+  }
+}
 
 // ---------- start ----------
 

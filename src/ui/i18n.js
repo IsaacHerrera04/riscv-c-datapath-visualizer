@@ -82,6 +82,14 @@ const EN = {
   "vhdl.note": "Instruction memory with this program loaded, for Active-HDL or ISE.",
   "vhdl.copy": "Copy",
   "vhdl.download": "Download .vhd",
+  "simulator.note": "Run this program in a web simulator (a copy with the data moved away from the code).",
+  "simulator.open": (name) => `Open in ${name}`,
+  "simulator.help.venus": (base, register) =>
+    `Copied ✓ In Venus: Editor tab → paste with Ctrl+V → Simulator tab → Run.\n` +
+    `Result: the returned value is in ${register}; each variable is at ${base} + its address in the memory map (Memory tab).`,
+  "simulator.help.cpulator": (base, register) =>
+    `Copied ✓ In CPUlator: paste with Ctrl+V into the Editor → Compile and Load (F5) → Continue (F3).\n` +
+    `Result: the returned value is in ${register}; each variable is at ${base} + its address in the memory map (Memory panel).`,
 
   "datapath.title": "Single-cycle datapath",
   "datapath.note": "one instruction per clock cycle",
@@ -111,6 +119,7 @@ const EN = {
   "status.copied": "VHDL copied ✓ paste it into Active-HDL or ISE",
   "status.copyFailed": "Could not copy: select the VHDL text and copy it by hand",
   "status.downloaded": (file) => `Downloaded ${file}`,
+  "status.simulatorCopyFailed": (name) => `Could not copy for ${name}: this page needs https or localhost`,
   "step.compile": "Compile",
   "step.assemble": "Assemble",
 };
@@ -183,6 +192,14 @@ const ES = {
   "vhdl.note": "Memoria de instrucciones con este programa cargado, para Active-HDL o ISE.",
   "vhdl.copy": "Copiar",
   "vhdl.download": "Descargar .vhd",
+  "simulator.note": "Ejecuta este programa en un simulador web (una copia con los datos lejos del código).",
+  "simulator.open": (name) => `Abrir en ${name}`,
+  "simulator.help.venus": (base, register) =>
+    `Copiado ✓ En Venus: pestaña Editor → pega con Ctrl+V → pestaña Simulator → Run.\n` +
+    `Resultado: el valor de return queda en ${register}; cada variable está en ${base} + su dirección del mapa de memoria (pestaña Memory).`,
+  "simulator.help.cpulator": (base, register) =>
+    `Copiado ✓ En CPUlator: pega con Ctrl+V en el Editor → Compile and Load (F5) → Continue (F3).\n` +
+    `Resultado: el valor de return queda en ${register}; cada variable está en ${base} + su dirección del mapa de memoria (panel Memory).`,
 
   "datapath.title": "Camino de datos monociclo",
   "datapath.note": "una instrucción por ciclo de reloj",
@@ -212,6 +229,7 @@ const ES = {
   "status.copied": "VHDL copiado ✓ pégalo en Active-HDL o ISE",
   "status.copyFailed": "No se pudo copiar: selecciona el texto VHDL y cópialo a mano",
   "status.downloaded": (file) => `Descargado ${file}`,
+  "status.simulatorCopyFailed": (name) => `No se pudo copiar para ${name}: la página necesita https o localhost`,
   "step.compile": "Compilar",
   "step.assemble": "Ensamblar",
 };

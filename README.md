@@ -31,6 +31,20 @@ There is also an **Assembly mode** to skip the compiler and write RISC-V directl
 selector** that compiles the same C to **MIPS32** or **ARM** (only the assembly text: the machine
 code and the datapath are RISC-V only, because that is the hardware we designed).
 
+**Open in a simulator:** after compiling, a button opens the program in a web simulator (RISC-V →
+[Venus](https://venus.cs61c.org), MIPS32 and ARM → [CPUlator](https://cpulator.01xz.net)). It copies
+an adapted version to the clipboard, so you only paste it with Ctrl+V and run it. The adaptation is
+needed because our processor has separate instruction and data memories and keeps the variables
+at address 0, while these simulators have a single memory with the code at address 0; the copy
+moves the variables away (RISC-V: 0x10000000, MIPS/ARM: 0x1000). Expected results:
+
+| Example | Result | In Venus |
+|---|---|---|
+| Sum of an array | `sum = 15` | x5 = 15, memory 0x10000018 |
+| Fibonacci numbers | `fib[11] = 89` | x5 = 89, memory 0x1000002C |
+| Largest element | `max = 42` | x5 = 42, memory 0x1000001C |
+| Pipeline 3 (loop `n = n + 2`, 4 times) | `n = 8` | x5 = 8, memory 0x10000004 |
+
 The page is in **English and Spanish** (EN / ES buttons at the top). It also has three examples
 made for a **pipelined** processor (forwarding, load-use stall, branch flush), to test its hazard unit.
 
@@ -75,6 +89,7 @@ src/assembler/   assembly → 32-bit machine code
 src/decoder/     machine code → instruction fields
 src/datapath/    the SVG diagram and which parts each instruction uses
 src/vhdl/        the program as a VHDL instruction memory (.vhd)
+src/simulators/  the assembly adapted to run in Venus or CPUlator
 src/ui/          the page: connects the steps above
 tests/           tests for every part (node:test)
 ```

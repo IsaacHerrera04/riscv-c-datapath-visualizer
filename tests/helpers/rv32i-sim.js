@@ -15,10 +15,13 @@ import { HARDWARE } from "../../src/shared/hardware.js";
 
 // Runs until the halt instruction (beq x0, x0, 0: a jump to itself) or until maxSteps.
 // trace (optional array): receives the pc of every executed instruction, in order (halt excluded).
+// dataBase / registers (optional): run a program whose data starts at another address (the Venus
+// copy uses 0x10000000) with some registers already set, e.g. { 3: 0x10000000 }.
 // Throws on anything a correct compiler never produces (unknown word, pc outside the program,
 // misaligned or out-of-range access): in a test, that is a bug worth seeing.
-export function run(words, { maxSteps = 100_000, trace = null } = {}) {
+export function run(words, { maxSteps = 100_000, trace = null, dataBase = 0, registers: initial = {} } = {}) {
   const registers = new Array(32).fill(0);
+  for (const [index, value] of Object.entries(initial)) registers[index] = value;
   const memory = new Uint8Array(HARDWARE.DATA_MEMORY_BYTES);
   const program = words.map((word) => decode(word));
   let pc = 0;
@@ -30,7 +33,7 @@ export function run(words, { maxSteps = 100_000, trace = null } = {}) {
     if (isHalt(instruction)) return { registers, memory, steps, halted: true };
 
     trace?.push(pc);
-    pc = execute(instruction, pc, registers, memory);
+    pc = execute(instruction, pc, registers, memory, dataBase);
     registers[0] = 0; // x0 always reads 0, writes are ignored
   }
   return { registers, memory, steps: maxSteps, halted: false };
@@ -47,7 +50,8 @@ function isHalt({ name, rs1, rs2, imm }) {
 }
 
 // Executes one instruction and returns the next pc.
-function execute(instruction, pc, x, memory) {
+// dataBase is subtracted from every data address: the memory array always starts at index 0.
+function execute(instruction, pc, x, memory, dataBase) {
   const { type, name, rd, rs1, rs2, imm } = instruction;
   switch (type) {
     case "R":
@@ -57,10 +61,10 @@ function execute(instruction, pc, x, memory) {
       x[rd] = alu(name, x[rs1], imm);
       return pc + HARDWARE.PC_INCREMENT;
     case "L":
-      x[rd] = load(name, memory, x[rs1] + imm);
+      x[rd] = load(name, memory, x[rs1] + imm - dataBase);
       return pc + HARDWARE.PC_INCREMENT;
     case "S":
-      store(name, memory, x[rs1] + imm, x[rs2]);
+      store(name, memory, x[rs1] + imm - dataBase, x[rs2]);
       return pc + HARDWARE.PC_INCREMENT;
     case "B":
       return branchTaken(name, x[rs1], x[rs2]) ? pc + imm : pc + HARDWARE.PC_INCREMENT;

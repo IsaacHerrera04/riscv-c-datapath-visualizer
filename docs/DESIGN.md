@@ -114,7 +114,29 @@ toVhdl(instructions, { source })  // instructions: [{ word, text, label }] (asse
                       //   others => NOP (x"00000013" = addi x0, x0, 0: a pipeline fetches the
                       //   words after halt), word index = addr(9 downto 2). Comments are ASCII only.
                       //   The same file exports ENTITY_NAME and FILE_NAME.
+
+// (g) Copy for a web simulator ("Open in Venus / CPUlator" button)
+forSimulator(asm, target)  // asm: generated assembly; target: "riscv" | "mips" | "arm"
+                      // → { text, simulator: { name, url, dataBase, baseRegister, resultRegister } }
+                      //   or null for an unknown target. The normal output does not change.
 ```
+
+**Why a copy for the simulators.** The hardware is Harvard (separate instruction and data
+memories), so the compiler puts the variables at address 0. Venus and CPUlator have one memory and
+load the code at address 0: a store there would overwrite the program. The copy moves every data
+access to a free region through a base register, and changes nothing else:
+
+| Target | Simulator | Base | Rules |
+|---|---|---|---|
+| RISC-V | Venus | x3 (gp) = 0x10000000, set by Venus | `k(x0)` → `k(x3)`; before an access with another base (an index after `slli`, or a char index) `add rX, rX, x3` |
+| MIPS32 | CPUlator (MIPS32r5) | `$gp` = 0x1000, set by `_start: addiu $gp, $zero, 0x1000` | `k($zero)` → `k($gp)`; `addu rX, rX, $gp` before an indexed access; the MARS note is dropped |
+| ARM | CPUlator (ARMv7) | r11 = 0x1000, already in the output | none: the text is used as it is |
+
+The add goes right before the access, so always **after** the shift: `(i + base) << 2` would also
+multiply the base. Every other `x0` / `$zero` (as a value, in branches) stays. MIPS uses `$gp`
+and not `$s0`, because `$s0` is one of the compiler's temporaries. CPUlator executes branch delay
+slots, but its assembler (GNU as) works in `.set reorder` mode by default and fills each delay slot
+with a `nop`, so the code written for MARS (no delay slots) behaves the same.
 
 The generated file has a **generic entity name** so anyone can wire it into their own design; it has
 the same shape as the course's instruction memory (byte address in, instruction out). Loading it in
@@ -515,6 +537,7 @@ src/
   decoder/                 (c) fields.js, segments.js, disassemble.js, index.js
   datapath/                (d) control.js, activity.js, flow.js, svg.js, index.js
   vhdl/                    (f) index.js: the program as a VHDL instruction memory
+  simulators/              (g) index.js: the assembly adapted for Venus / CPUlator
   ui/                      (e) main.js orchestrator, styles.css, examples.js, i18n.js (English/Spanish texts)
 tests/                     node --test, one file per module (+ end-to-end and coverage)
 tests/helpers/rv32i-sim.js tiny RV32I simulator used only by tests (checks results of compiled programs)
