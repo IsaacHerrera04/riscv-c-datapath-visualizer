@@ -581,7 +581,7 @@ function showSimulatorButton(adapted) {
   state.simulator = adapted;
   $("simulator-actions").hidden = adapted === null;
   $("simulator-help").hidden = true;
-  if (adapted !== null) setText($("open-simulator"), "simulator.open", adapted.simulator.name);
+  if (adapted !== null) setText($("open-simulator-label"), "simulator.open", adapted.simulator.name);
 }
 
 // COPY FIRST, then open: the clipboard only accepts text while this page has the focus, and the new

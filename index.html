@@ -115,7 +115,10 @@
       <div class="tab-panel" id="panel-asm" role="tabpanel" aria-labelledby="tab-asm" hidden>
         <div class="vhdl-actions" id="simulator-actions" hidden>
           <p data-i18n="simulator.note">Run this program in a web simulator (a copy with the data moved away from the code).</p>
-          <button type="button" class="ghost" id="open-simulator">Open in Venus</button>
+          <button type="button" class="ghost simulator-button" id="open-simulator">
+            <span id="open-simulator-label">Open in Venus ↗</span>
+            <span class="button-note" data-i18n="simulator.ready">ready to paste</span>
+          </button>
         </div>
         <p class="simulator-help" id="simulator-help" hidden></p>
         <pre class="asm-output" id="asm-output"></pre>

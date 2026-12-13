@@ -83,7 +83,8 @@ const EN = {
   "vhdl.copy": "Copy",
   "vhdl.download": "Download .vhd",
   "simulator.note": "Run this program in a web simulator (a copy with the data moved away from the code).",
-  "simulator.open": (name) => `Open in ${name}`,
+  "simulator.open": (name) => `Open in ${name} ↗`,
+  "simulator.ready": "ready to paste",
   "simulator.help.venus": (base, register) =>
     `Copied ✓ In Venus: Editor tab → paste with Ctrl+V → Simulator tab → Run.\n` +
     `Result: the returned value is in ${register}; each variable is at ${base} + its address in the memory map (Memory tab).`,
@@ -193,7 +194,8 @@ const ES = {
   "vhdl.copy": "Copiar",
   "vhdl.download": "Descargar .vhd",
   "simulator.note": "Ejecuta este programa en un simulador web (una copia con los datos lejos del código).",
-  "simulator.open": (name) => `Abrir en ${name}`,
+  "simulator.open": (name) => `Abrir en ${name} ↗`,
+  "simulator.ready": "listo para pegar",
   "simulator.help.venus": (base, register) =>
     `Copiado ✓ En Venus: pestaña Editor → pega con Ctrl+V → pestaña Simulator → Run.\n` +
     `Resultado: el valor de return queda en ${register}; cada variable está en ${base} + su dirección del mapa de memoria (pestaña Memory).`,

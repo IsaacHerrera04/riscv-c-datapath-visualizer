@@ -17,7 +17,7 @@
   --hdl-tint-program: #8B1E1E;   /* maroon (the accent) */
   --hdl-tint-output: #B5452C;    /* brick */
   --hdl-tint-datapath: #A32638;  /* crimson */
-  --hdl-tint-strength: 10%;      /* how much red goes into each panel */
+  --hdl-tint-strength: 15%;      /* how much red goes into each panel */
   --bg: var(--hdl-bg); --card: var(--hdl-panel); --text: var(--hdl-text); --border: var(--hdl-border);
   --muted: color-mix(in srgb, var(--hdl-text) 62%, var(--hdl-panel));
   --accent: var(--hdl-accent); --accent-soft: color-mix(in srgb, var(--hdl-accent) 10%, var(--hdl-panel));
@@ -240,6 +240,14 @@ button.ghost {
   cursor: pointer; font-weight: 600; font-size: 14px;
 }
 button.ghost:disabled { opacity: .45; cursor: default; }
+/* "Open in Venus ↗": the accent colour, but soft (tinted background), so it stands out without
+   competing with the solid ① ② ③ buttons. */
+button.simulator-button {
+  display: inline-flex; align-items: baseline; gap: 8px;
+  background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); color: var(--accent);
+}
+button.simulator-button:hover { background: color-mix(in srgb, var(--accent) 18%, var(--card)); border-color: var(--accent); }
+button.simulator-button .button-note { font-size: 12px; font-weight: 400; color: var(--muted); }
 
 .vhdl-actions { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
 .vhdl-actions p { margin: 0 auto 0 0; color: var(--muted); font-size: 13px; }
