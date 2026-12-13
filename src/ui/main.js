@@ -9,6 +9,7 @@
 // result. A phase that reports errors stops the chain (later phases would only add false errors).
 
 import { TARGETS, DEFAULT_TARGET } from "../shared/targets.js";
+import { HARDWARE } from "../shared/hardware.js";
 import { compile, hasBackend } from "../compiler/index.js";
 import { assemble } from "../assembler/index.js";
 import { decode, disassemble } from "../decoder/index.js";
@@ -18,8 +19,67 @@ import {
 } from "../datapath/index.js";
 import { EXAMPLES, examplesFor } from "./examples.js";
 import { TYPE_NAMES, hexWord, hexAddress, segmentColor, splitSource, lineRange } from "./format.js";
+import {
+  TEXTS, initialLanguage, ES_EXAMPLE_LABELS, ES_TYPE_NAMES, ES_SIGNAL_MEANINGS,
+} from "./i18n.js";
 
 const $ = (id) => document.getElementById(id);
+
+// ---------- language (English / Spanish) ----------
+
+let language = "en";
+
+// t("status.program", 27, 108) → "27 instructions · 108 bytes" in the current language.
+// A text with values is a function in i18n.js; a plain text is a string.
+function t(key, ...values) {
+  const text = TEXTS[language][key];
+  return typeof text === "function" ? text(...values) : text;
+}
+
+// Texts written by the code (status, empty messages, error lines) remember their key and values,
+// so a language change can write them again. A value can be a function: it is read again each time
+// (for example the label of an example, which has its own translation).
+const liveTexts = new Map(); // element → { key, values }
+
+function setText(element, key, ...values) {
+  liveTexts.set(element, { key, values });
+  element.textContent = t(key, ...values.map((value) => (typeof value === "function" ? value() : value)));
+}
+
+const exampleLabel = ({ id, label }) => (language === "es" ? ES_EXAMPLE_LABELS[id] ?? label : label);
+const typeName = (type) => (language === "es" ? ES_TYPE_NAMES : TYPE_NAMES)[type];
+const signalMeaning = ({ name, meaning }) => (language === "es" ? ES_SIGNAL_MEANINGS[name] ?? meaning : meaning);
+const nextStep = () => t(state.mode === "c" ? "step.compile" : "step.assemble");
+
+// Writes every text of the page in one language: the marked HTML, then what the code wrote.
+function applyLanguage(next) {
+  language = next;
+  document.documentElement.lang = next;
+  document.title = t("page.title");
+  document.querySelector('meta[name="description"]').content = t("page.description");
+  for (const element of document.querySelectorAll("[data-i18n]")) element.textContent = t(element.dataset.i18n);
+  for (const element of document.querySelectorAll("[data-i18n-html]")) element.innerHTML = t(element.dataset.i18nHtml);
+  for (const element of document.querySelectorAll("[data-i18n-label]")) element.setAttribute("aria-label", t(element.dataset.i18nLabel));
+  for (const button of document.querySelectorAll("[data-language]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.language === next));
+  }
+
+  for (const [element, { key, values }] of liveTexts) {
+    if (element.isConnected) setText(element, key, ...values);
+    else liveTexts.delete(element); // e.g. an error line that was removed
+  }
+  fillTargets();
+  fillExamples();
+  updateButtons();
+  if (state.selected >= 0) showSignals(state.rows[state.selected].decoded);
+}
+
+for (const button of document.querySelectorAll("[data-language]")) {
+  button.addEventListener("click", () => {
+    applyLanguage(button.dataset.language);
+    try { localStorage.setItem("language", button.dataset.language); } catch { /* private mode: not remembered */ }
+  });
+}
 
 // What the page remembers. drafts: the text of each mode, so switching C ↔ Assembly loses nothing.
 // compiledAsm: assembly of the last successful Compile (null = nothing to assemble yet, or the C
@@ -37,18 +97,22 @@ const state = {
 // ---------- target selector ----------
 
 // Every target is listed; one whose backend does not exist yet is shown but disabled.
-for (const { id, label } of TARGETS) {
-  const ready = hasBackend(id);
-  const option = new Option(ready ? label : `${label} — coming soon`, id);
-  option.disabled = !ready;
-  $("target").append(option);
+// Rebuilt when the language changes, keeping the chosen target.
+function fillTargets() {
+  const chosen = $("target").value || DEFAULT_TARGET;
+  $("target").replaceChildren(...TARGETS.map(({ id, label }) => {
+    const ready = hasBackend(id);
+    const option = new Option(ready ? label : `${label} — ${t("editor.comingSoon")}`, id);
+    option.disabled = !ready;
+    return option;
+  }));
+  $("target").value = chosen;
 }
-$("target").value = DEFAULT_TARGET;
 
 // The assembly on screen belongs to the previous target: compile again for the new one.
 $("target").addEventListener("change", () => {
   resetOutput(); // also forgets the compiled assembly, so Assemble is disabled again
-  setStatus("Target changed: press Compile");
+  setStatus("status.targetChanged");
 });
 
 // ---------- C / Assembly switch ----------
@@ -69,10 +133,7 @@ async function setMode(mode, example = null) {
   if (mode !== "c") showTab("machine");
   resetOutput();
 
-  $("examples").replaceChildren(
-    new Option("Choose an example…", ""),
-    ...examplesFor(mode).map(({ id, label }) => new Option(label, id)),
-  );
+  fillExamples();
   // first visit to a mode: start with its first example; later: give back the draft
   if (example) await loadExample(example);
   else if (state.drafts[mode] === "") await loadExample(examplesFor(mode)[0]);
@@ -80,6 +141,16 @@ async function setMode(mode, example = null) {
 }
 
 // ---------- examples ----------
+
+// The list of the current mode, in the current language (keeps the selected example).
+function fillExamples() {
+  const chosen = $("examples").value;
+  $("examples").replaceChildren(
+    new Option(t("editor.chooseExample"), ""),
+    ...examplesFor(state.mode).map((example) => new Option(exampleLabel(example), example.id)),
+  );
+  $("examples").value = examplesFor(state.mode).some(({ id }) => id === chosen) ? chosen : "";
+}
 
 $("examples").addEventListener("change", () => {
   const example = examplesFor(state.mode).find(({ id }) => id === $("examples").value);
@@ -94,9 +165,9 @@ async function loadExample(example) {
     setSource(await response.text());
     $("examples").value = example.id;
     resetOutput();
-    setStatus(`Loaded “${example.label}”: press ${state.mode === "c" ? "Compile" : "Assemble"}`);
+    setStatus("status.loaded", () => exampleLabel(example), nextStep);
   } catch (problem) {
-    setStatus(`Could not load ${example.file} (${problem.message}). Open the page through a web server.`);
+    setStatus("status.loadFailed", example.file, problem.message);
   }
 }
 
@@ -126,7 +197,7 @@ $("source").addEventListener("input", () => {
     state.compiledAsm = null; // the assembly no longer matches the C: compile again first
   }
   updateButtons();
-  setStatus(`Edited: press ${state.mode === "c" ? "Compile" : "Assemble"} again`);
+  setStatus("status.edited", nextStep);
 });
 $("source").addEventListener("scroll", () => { $("gutter").scrollTop = $("source").scrollTop; });
 
@@ -169,13 +240,13 @@ function compileStep() {
   showTab("asm");
   if (target === DEFAULT_TARGET) {
     state.compiledAsm = compiled.asm;
-    $("program-empty").textContent = "Press Assemble to turn this assembly into machine code.";
-    setStatus("Compiled ✓ next: Assemble");
+    setText($("program-empty"), "empty.compiled");
+    setStatus("status.compiled");
   } else {
     // MIPS32 / ARM: compile only, there is no assembler, decoder or datapath for them
-    $("program-empty").textContent = "Machine code and datapath exist only for RISC-V.";
+    setText($("program-empty"), "empty.riscvOnly");
     const { label } = TARGETS.find(({ id }) => id === target);
-    setStatus(`${label} assembly generated (compile only)`);
+    setStatus("status.compileOnly", label);
   }
   updateButtons();
 }
@@ -207,9 +278,10 @@ function assembleStep() {
 function updateButtons() {
   const isC = state.mode === "c";
   $("compile").hidden = !isC;
-  $("assemble").textContent = isC ? "② Assemble" : "Assemble";
+  $("compile").textContent = t("button.compile");
+  $("assemble").textContent = t(isC ? "button.assemble" : "button.assembleOnly");
   $("assemble").disabled = isC && state.compiledAsm === null;
-  $("generate-vhdl").textContent = isC ? "③ Generate VHDL" : "Generate VHDL";
+  $("generate-vhdl").textContent = t(isC ? "button.vhdl" : "button.vhdlOnly");
   $("generate-vhdl").disabled = !state.vhdlReady; // only for the program of the current text
 }
 
@@ -240,18 +312,20 @@ function showErrors(errors, origin) {
       const link = document.createElement("button");
       link.type = "button";
       link.className = "line-link";
-      link.textContent = `Line ${line}`;
+      setText(link, "errors.line", line);
       link.addEventListener("click", () => selectLine(line));
       item.append(link, ` ${message}`);
     } else if (line !== null) {
-      item.textContent = `Generated assembly, line ${line}: ${message}`;
+      const where = document.createElement("span");
+      setText(where, "errors.generatedLine", line);
+      item.append(where, ` ${message}`);
     } else {
       item.textContent = message;
     }
     return item;
   }));
-  $("program-empty").textContent = "Fix the errors to continue.";
-  setStatus(`${errors.length} error${errors.length === 1 ? "" : "s"}`);
+  setText($("program-empty"), "empty.errors");
+  setStatus("status.errors", errors.length);
 }
 
 // Select a line of the editor and scroll to it.
@@ -271,9 +345,7 @@ function clearOutput({ keepAssembly = false } = {}) {
   $("program-rows").replaceChildren();
   $("program-wrap").hidden = true;
   $("program-empty").hidden = false;
-  $("program-empty").textContent = state.mode === "c"
-    ? "Press Compile, then Assemble, to see each instruction as its 32 bits."
-    : "Press Assemble to see each instruction as its 32 bits.";
+  setText($("program-empty"), state.mode === "c" ? "empty.c" : "empty.asm");
   if (!keepAssembly) $("asm-output").textContent = "";
   // The VHDL belongs to an assembled program: hide it until there is a new one.
   if (!$("panel-vhdl").hidden) showTab("machine");
@@ -299,7 +371,7 @@ function showProgram(rows, cSource) {
   $("tab-vhdl").hidden = false;
   state.vhdlReady = true;
   $("generate-vhdl").disabled = false;
-  setStatus(`${rows.length} instructions · ${rows.length * 4} bytes`);
+  setStatus("status.program", rows.length, rows.length * HARDWARE.PC_INCREMENT);
   selectRow(0);
 }
 
@@ -368,10 +440,16 @@ function selectRow(index) {
   const canonical = disassemble(decoded); // e.g. the label of a branch as a number
   $("instruction-canonical").textContent = canonical === text ? "" : `= ${canonical}`;
   $("instruction-hex").textContent = hexWord(word);
-  $("instruction-type").textContent = TYPE_NAMES[decoded.type];
   $("segments").replaceChildren(...decoded.segments.map(segmentElement));
-  $("signals").replaceChildren(...CONTROL_SIGNALS.map((info) => signalRow(info, view.signals)));
+  showSignals(decoded);
   highlight(view);
+}
+
+// The type badge and the signals table: the parts of the selected instruction that have words.
+function showSignals(decoded) {
+  const { signals } = datapath(decoded);
+  $("instruction-type").textContent = typeName(decoded.type);
+  $("signals").replaceChildren(...CONTROL_SIGNALS.map((info) => signalRow(info, signals)));
 }
 
 function segmentElement({ field, bits, value }) {
@@ -385,13 +463,14 @@ function segmentElement({ field, bits, value }) {
   return element;
 }
 
-function signalRow({ name, vhdlName, meaning }, signals) {
+function signalRow(info, signals) {
+  const { name, vhdlName } = info;
   const row = document.createElement("tr");
   row.innerHTML = `<td class="signal mono"></td><td class="vhdl mono"></td>
     <td><span class="value mono"></span></td><td class="meaning"></td>`;
   row.querySelector(".signal").textContent = name;
   row.querySelector(".vhdl").textContent = vhdlName;
-  row.querySelector(".meaning").textContent = meaning;
+  row.querySelector(".meaning").textContent = signalMeaning(info);
   const value = row.querySelector(".value");
   const isAlu = name === "aluControl";
   value.textContent = isAlu ? `${aluControlBits(signals.aluControl)} ${signals.aluOperationName}` : signals[name];
@@ -455,8 +534,8 @@ function showTab(name) {
   }
 }
 
-function setStatus(text) {
-  $("status").textContent = text;
+function setStatus(key, ...values) {
+  setText($("status"), key, ...values);
 }
 
 // ---------- VHDL: copy or download the instruction memory ----------
@@ -464,10 +543,10 @@ function setStatus(text) {
 $("copy-vhdl").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText($("vhdl-output").textContent);
-    setStatus("VHDL copied ✓ paste it into Active-HDL or ISE");
+    setStatus("status.copied");
   } catch {
     // The clipboard needs https or localhost; otherwise the text can still be selected by hand.
-    setStatus("Could not copy: select the VHDL text and copy it by hand");
+    setStatus("status.copyFailed");
   }
 });
 
@@ -482,7 +561,7 @@ $("download-vhdl").addEventListener("click", () => {
   link.click();
   // Free the memory a moment later: revoking right away can cancel the download in some browsers.
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  setStatus(`Downloaded ${FILE_NAME}`);
+  setStatus("status.downloaded", FILE_NAME);
 });
 
 // ---------- start ----------
@@ -492,7 +571,11 @@ $("download-vhdl").addEventListener("click", () => {
 //   ?example=max-of-array&target=mips&steps=1   (only targets that have a backend)
 //   ?example=fibonacci&steps=2&tab=vhdl         (open the VHDL of the assembled program)
 //   ?example=all-instructions&row=29&neon=1    (diagram in Neon mode)
+//   ?lang=es                                    (Spanish; without it: last choice, else the browser's)
 const params = new URLSearchParams(location.search);
+let saved = null;
+try { saved = localStorage.getItem("language"); } catch { /* storage blocked: use the browser's */ }
+applyLanguage(initialLanguage({ linked: params.get("lang"), saved, browser: navigator.language }));
 const linked = EXAMPLES.find(({ id }) => id === params.get("example")) ?? null;
 await setMode(linked?.mode ?? (params.get("mode") === "asm" ? "asm" : "c"), linked);
 if (hasBackend(params.get("target"))) $("target").value = params.get("target");

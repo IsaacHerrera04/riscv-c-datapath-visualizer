@@ -31,6 +31,9 @@ There is also an **Assembly mode** to skip the compiler and write RISC-V directl
 selector** that compiles the same C to **MIPS32** or **ARM** (only the assembly text: the machine
 code and the datapath are RISC-V only, because that is the hardware we designed).
 
+The page is in **English and Spanish** (EN / ES buttons at the top). It also has three examples
+made for a **pipelined** processor (forwarding, load-use stall, branch flush), to test its hazard unit.
+
 ## What C you can write
 
 ```c

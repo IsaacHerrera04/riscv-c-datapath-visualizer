@@ -111,7 +111,8 @@ toVhdl(instructions, { source })  // instructions: [{ word, text, label }] (asse
                       // → text of instruction_memory.vhd: entity instruction_memory
                       //   (addr in, data out, 32 bits each), a ROM of 256 words with the program
                       //   at indexes 0, 1, 2… (one "-- text" comment each, labels as "-- name:"),
-                      //   others => 0, word index = addr(9 downto 2). Comments are ASCII only.
+                      //   others => NOP (x"00000013" = addi x0, x0, 0: a pipeline fetches the
+                      //   words after halt), word index = addr(9 downto 2). Comments are ASCII only.
                       //   The same file exports ENTITY_NAME and FILE_NAME.
 ```
 
@@ -514,10 +515,12 @@ src/
   decoder/                 (c) fields.js, segments.js, disassemble.js, index.js
   datapath/                (d) control.js, activity.js, flow.js, svg.js, index.js
   vhdl/                    (f) index.js: the program as a VHDL instruction memory
-  ui/                      (e) main.js orchestrator, styles.css, examples.js
+  ui/                      (e) main.js orchestrator, styles.css, examples.js, i18n.js (English/Spanish texts)
 tests/                     node --test, one file per module (+ end-to-end and coverage)
 tests/helpers/rv32i-sim.js tiny RV32I simulator used only by tests (checks results of compiled programs)
 tests/helpers/mips-sim.js, arm-sim.js  the same for the MIPS32 and ARM outputs (assembly text)
+tests/helpers/pipeline-hazards.js  counts the hazards of a program on a 5-stage pipeline (forwarding,
+                           load-use stalls, taken branches); checks the scripts/demo/pipeline-*.c demos
 scripts/assemble.js        command-line tool: node scripts/assemble.js <file.s>
 scripts/compile.js         command-line tool: node scripts/compile.js <file.c> [--target riscv|mips|arm] [--machine]
 scripts/demo/              demo programs (.s for the assembler, .c for the compiler)

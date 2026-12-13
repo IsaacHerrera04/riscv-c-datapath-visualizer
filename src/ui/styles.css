@@ -83,6 +83,8 @@ html { scrollbar-color: var(--border) transparent; scrollbar-width: thin; }
 h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
 .tagline { margin: 2px 0 0; color: var(--muted); }
 .tagline span { color: var(--data); font-weight: 700; }
+.header-actions { display: flex; align-items: center; gap: 12px; }
+.header-actions .segmented button { padding: 6px 10px; font-weight: 600; }
 .repo-link {
   color: var(--text); text-decoration: none; font-weight: 600; font-size: 14px;
   border: 1px solid var(--border); background: var(--card); padding: 8px 14px; border-radius: 999px;

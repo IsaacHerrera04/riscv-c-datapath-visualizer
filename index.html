@@ -13,55 +13,36 @@
     <div class="brand">
       <span class="logo" aria-hidden="true">RV32I</span>
       <div>
-        <h1>RISC-V Datapath Visualizer</h1>
-        <p class="tagline">C <span>→</span> assembly <span>→</span> machine code <span>→</span> single-cycle datapath</p>
+        <h1 data-i18n="page.title">RISC-V Datapath Visualizer</h1>
+        <p class="tagline" data-i18n-html="header.tagline">C <span>→</span> assembly <span>→</span> machine code <span>→</span> single-cycle datapath</p>
       </div>
     </div>
-    <a class="repo-link" href="https://github.com/IsaacHerrera04/riscv-c-datapath-visualizer">View on GitHub</a>
+    <div class="header-actions">
+      <div class="segmented" role="group" aria-label="Language" data-i18n-label="header.language">
+        <button type="button" data-language="en" aria-pressed="true">EN</button>
+        <button type="button" data-language="es" aria-pressed="false">ES</button>
+      </div>
+      <a class="repo-link" href="https://github.com/IsaacHerrera04/riscv-c-datapath-visualizer" data-i18n="header.repo">View on GitHub</a>
+    </div>
   </header>
 
   <main class="layout">
     <!-- About: what this page is and how to use it (open for first-time visitors, one click to close) -->
-    <section class="card about-card" aria-label="About this project">
+    <section class="card about-card" aria-label="About this project" data-i18n-label="about.title">
       <details open>
-        <summary><h2>About this project</h2></summary>
+        <summary><h2 data-i18n="about.title">About this project</h2></summary>
         <div class="about-grid">
           <div>
-            <h3>What is this?</h3>
-            <p>
-              A page that follows a C program all the way down to the hardware. It was built for a
-              Computer Architecture course around a <strong>single-cycle RISC-V (RV32I) processor
-              designed in VHDL</strong> (Active-HDL): the same 33 instructions, the same components and
-              the same control signals.
-            </p>
-            <p>
-              The compiler, the assembler and the diagram are written from scratch in JavaScript and run
-              entirely in your browser.
-            </p>
+            <h3 data-i18n="about.what.title">What is this?</h3>
+            <div data-i18n-html="about.what.body"></div>
           </div>
           <div>
-            <h3>How to use it</h3>
-            <ol>
-              <li>Write a C program or pick an <strong>Example</strong>.</li>
-              <li><strong>① Compile</strong>: the C becomes RISC-V assembly (<em>Generated assembly</em> tab).</li>
-              <li><strong>② Assemble</strong>: each instruction becomes its 32-bit machine code.</li>
-              <li><strong>Click a row</strong> of the table: the <strong>Datapath</strong> below shows the
-                path that instruction takes and the value of every control signal (use ↑ ↓ to move).</li>
-              <li><strong>③ Generate VHDL</strong>: copy or download the program as an instruction memory and run it on the
-                processor in Active-HDL or ISE.</li>
-            </ol>
+            <h3 data-i18n="about.how.title">How to use it</h3>
+            <ol data-i18n-html="about.how.body"></ol>
           </div>
           <div>
-            <h3>Good to know</h3>
-            <ul>
-              <li><strong>Assembly</strong> mode skips the compiler: write RISC-V directly.</li>
-              <li>The <strong>Target</strong> selector also compiles to MIPS32 or ARM, as text only: the
-                machine code and the diagram exist only for RISC-V.</li>
-              <li>Supported C: <code>int</code>, <code>short</code>, <code>char</code> (and unsigned),
-                arrays, <code>if</code>, <code>while</code>, <code>for</code>. No <code>*</code>,
-                <code>/</code> or <code>%</code>: the processor has no multiply or divide.</li>
-              <li>The colours of the diagram are explained right above it.</li>
-            </ul>
+            <h3 data-i18n="about.notes.title">Good to know</h3>
+            <ul data-i18n-html="about.notes.body"></ul>
           </div>
         </div>
       </details>
@@ -70,20 +51,20 @@
     <!-- Editor: what the user writes -->
     <section class="card editor-card" aria-labelledby="editor-title">
       <div class="card-head">
-        <h2 id="editor-title">Program</h2>
-        <div class="segmented" role="group" aria-label="Input language">
+        <h2 id="editor-title" data-i18n="editor.title">Program</h2>
+        <div class="segmented" role="group" aria-label="Input language" data-i18n-label="editor.modes">
           <button type="button" data-mode="c" aria-pressed="true">C</button>
-          <button type="button" data-mode="asm" aria-pressed="false">Assembly</button>
+          <button type="button" data-mode="asm" aria-pressed="false" data-i18n="editor.assembly">Assembly</button>
         </div>
       </div>
 
       <div class="editor-options">
         <label class="field" id="target-field">
-          <span>Target</span>
+          <span data-i18n="editor.target">Target</span>
           <select id="target"></select>
         </label>
         <label class="field">
-          <span>Example</span>
+          <span data-i18n="editor.example">Example</span>
           <select id="examples"></select>
         </label>
       </div>
@@ -91,19 +72,19 @@
       <div class="editor">
         <pre class="gutter" id="gutter" aria-hidden="true">1</pre>
         <textarea id="source" spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off"
-          aria-label="Source code"></textarea>
+          aria-label="Source code" data-i18n-label="editor.source"></textarea>
       </div>
 
       <div class="editor-actions">
         <button type="button" class="primary" id="compile">① Compile</button>
         <button type="button" class="primary" id="assemble" disabled>② Assemble</button>
         <button type="button" class="primary" id="generate-vhdl" disabled>③ Generate VHDL</button>
-        <span class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> = next step</span>
+        <span class="hint" data-i18n-html="editor.hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> = next step</span>
         <span class="status" id="status" role="status"></span>
       </div>
 
       <div class="errors" id="errors" hidden>
-        <h3>Errors</h3>
+        <h3 data-i18n="errors.title">Errors</h3>
         <ol id="error-list"></ol>
       </div>
     </section>
@@ -111,10 +92,10 @@
     <!-- Output: the program as machine code (and the generated assembly in C mode) -->
     <section class="card output-card" aria-labelledby="output-title">
       <div class="card-head">
-        <h2 id="output-title">Output</h2>
-        <div class="tabs" role="tablist" aria-label="Output views">
-          <button type="button" role="tab" id="tab-asm" aria-controls="panel-asm" aria-selected="false">Generated assembly</button>
-          <button type="button" role="tab" id="tab-machine" aria-controls="panel-machine" aria-selected="true">Machine code</button>
+        <h2 id="output-title" data-i18n="output.title">Output</h2>
+        <div class="tabs" role="tablist" aria-label="Output views" data-i18n-label="output.tabs">
+          <button type="button" role="tab" id="tab-asm" aria-controls="panel-asm" aria-selected="false" data-i18n="tab.asm">Generated assembly</button>
+          <button type="button" role="tab" id="tab-machine" aria-controls="panel-machine" aria-selected="true" data-i18n="tab.machine">Machine code</button>
           <button type="button" role="tab" id="tab-vhdl" aria-controls="panel-vhdl" aria-selected="false" hidden>VHDL</button>
         </div>
       </div>
@@ -124,7 +105,7 @@
         <div class="table-wrap" id="program-wrap" hidden>
           <table class="program-table">
             <thead>
-              <tr><th>Address</th><th>Assembly</th><th>Hex</th><th>Binary</th><th>Type</th></tr>
+              <tr><th data-i18n="column.address">Address</th><th data-i18n="column.assembly">Assembly</th><th data-i18n="column.hex">Hex</th><th data-i18n="column.binary">Binary</th><th data-i18n="column.type">Type</th></tr>
             </thead>
             <tbody id="program-rows"></tbody>
           </table>
@@ -137,9 +118,9 @@
 
       <div class="tab-panel" id="panel-vhdl" role="tabpanel" aria-labelledby="tab-vhdl" hidden>
         <div class="vhdl-actions">
-          <p>Instruction memory with this program loaded, for Active-HDL or ISE.</p>
-          <button type="button" class="ghost" id="copy-vhdl">Copy</button>
-          <button type="button" class="ghost" id="download-vhdl">Download .vhd</button>
+          <p data-i18n="vhdl.note">Instruction memory with this program loaded, for Active-HDL or ISE.</p>
+          <button type="button" class="ghost" id="copy-vhdl" data-i18n="vhdl.copy">Copy</button>
+          <button type="button" class="ghost" id="download-vhdl" data-i18n="vhdl.download">Download .vhd</button>
         </div>
         <pre class="asm-output" id="vhdl-output"></pre>
       </div>
@@ -148,14 +129,14 @@
     <!-- Instruction: the selected row, through the hardware -->
     <section class="card instruction-card" aria-labelledby="instruction-title">
       <div class="card-head">
-        <h2 id="instruction-title">Single-cycle datapath <span class="title-note">one instruction per clock cycle</span></h2>
+        <h2 id="instruction-title"><span data-i18n="datapath.title">Single-cycle datapath</span> <span class="title-note" data-i18n="datapath.note">one instruction per clock cycle</span></h2>
         <div class="instruction-nav">
-          <button type="button" class="ghost" id="previous" aria-label="Previous instruction" disabled>↑</button>
-          <button type="button" class="ghost" id="next" aria-label="Next instruction" disabled>↓</button>
+          <button type="button" class="ghost" id="previous" aria-label="Previous instruction" data-i18n-label="datapath.previous" disabled>↑</button>
+          <button type="button" class="ghost" id="next" aria-label="Next instruction" data-i18n-label="datapath.next" disabled>↓</button>
         </div>
       </div>
 
-      <p class="empty" id="instruction-empty">Select an instruction of the program to follow it through the hardware.</p>
+      <p class="empty" id="instruction-empty" data-i18n="datapath.empty">Select an instruction of the program to follow it through the hardware.</p>
 
       <div id="instruction-view" hidden>
         <div class="instruction-line">
@@ -167,27 +148,27 @@
         <div class="segments mono" id="segments"></div>
 
         <div class="diagram-controls">
-          <button type="button" class="ghost" id="replay">▶ Replay</button>
+          <button type="button" class="ghost" id="replay" data-i18n="datapath.replay">▶ Replay</button>
           <label class="check"><input type="checkbox" id="neon"> Neon</label>
           <span class="legend">
-            <span class="key data" aria-hidden="true"></span> data used ·
-            <span class="key branch" aria-hidden="true"></span> depends on the branch ·
-            <span class="key control" aria-hidden="true"></span> control signal at 1 ·
-            arrows point into the receiving block
+            <span class="key data" aria-hidden="true"></span> <span data-i18n="legend.data">data used ·</span>
+            <span class="key branch" aria-hidden="true"></span> <span data-i18n="legend.branch">depends on the branch ·</span>
+            <span class="key control" aria-hidden="true"></span> <span data-i18n="legend.control">control signal at 1 ·</span>
+            <span data-i18n="legend.arrows">arrows point into the receiving block</span>
           </span>
         </div>
         <div class="diagram" id="diagram"></div>
 
-        <h3 class="subhead">Control signals</h3>
+        <h3 class="subhead" data-i18n="signals.title">Control signals</h3>
         <table class="signals-table">
-          <thead><tr><th>Signal</th><th>VHDL</th><th>Value</th><th>Meaning</th></tr></thead>
+          <thead><tr><th data-i18n="signals.signal">Signal</th><th>VHDL</th><th data-i18n="signals.value">Value</th><th data-i18n="signals.meaning">Meaning</th></tr></thead>
           <tbody id="signals"></tbody>
         </table>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer" data-i18n="footer">
     Static view of a single-cycle RV32I processor designed in VHDL (Active-HDL) · 33 instructions ·
     1 KB data memory · 256 instructions
   </footer>
