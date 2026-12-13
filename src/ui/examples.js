@@ -12,6 +12,9 @@ export const EXAMPLES = Object.freeze([
   example("max-of-array", "c", "Largest element (with negatives)", "scripts/demo/max-of-array.c"),
   example("count-bits", "c", "Count the bits set to 1", "scripts/demo/count-bits.c"),
   example("all-types", "c", "Every C type (uses all 33 instructions)", "scripts/demo/all-types.c"),
+  example("pipeline-forwarding", "c", "Pipeline 1: forwarding (data hazards)", "scripts/demo/pipeline-forwarding.c"),
+  example("pipeline-load-use", "c", "Pipeline 2: load-use stall", "scripts/demo/pipeline-load-use.c"),
+  example("pipeline-branches", "c", "Pipeline 3: branches and flush (control hazards)", "scripts/demo/pipeline-branches.c"),
   example("errors-c", "c", "Errors: what the compiler reports", "scripts/demo/errors.c", true),
 
   example("all-instructions", "asm", "Each of the 33 instructions", "scripts/demo/all-instructions.s"),

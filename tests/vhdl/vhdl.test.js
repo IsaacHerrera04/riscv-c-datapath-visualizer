@@ -56,7 +56,7 @@ test("a small program: the whole file, line by line", () => {
     "        1 => x\"00502023\", -- sw x5, 0(x0)",
     "        -- halt:",
     "        2 => x\"00000063\", -- beq x0, x0, halt",
-    "        others => (others => '0')",
+    "        others => x\"00000013\" -- nop (addi x0, x0, 0)",
     "    );",
     "",
     "begin",
@@ -98,10 +98,15 @@ test("comments keep only printable ASCII (ISE may reject other characters)", () 
   assert.equal(/[^\x00-\x7F]/.test(vhdl), false);
 });
 
-test("an empty program is a valid ROM full of zeros", () => {
+test("an empty program is a valid ROM full of NOPs", () => {
   const vhdl = toVhdl([]);
   assert.deepEqual(romEntries(vhdl), []);
-  assert.match(vhdl, /constant ROM : rom_type := \(\n {8}others => \(others => '0'\)\n {4}\);/);
+  assert.match(vhdl, /constant ROM : rom_type := \(\n {8}others => x"00000013" -- nop \(addi x0, x0, 0\)\n {4}\);/);
+});
+
+test("the NOP that fills the ROM is what the assembler makes of addi x0, x0, 0", () => {
+  const [nop] = instructionsOf("addi x0, x0, 0\n");
+  assert.match(toVhdl([]), new RegExp(`others => x"${nop.word.toString(16).toUpperCase().padStart(8, "0")}"`));
 });
 
 // ---------- round trip: the file holds exactly the words of the assembler ----------

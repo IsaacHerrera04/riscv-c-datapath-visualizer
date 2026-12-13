@@ -15,6 +15,7 @@
 // addr(9 downto 2): bits 1..0 are always 00 because the PC moves 4 bytes at a time.
 
 import { HARDWARE } from "../shared/hardware.js";
+import { findByName } from "../shared/instructions.js";
 
 export const ENTITY_NAME = "instruction_memory";
 export const FILE_NAME = `${ENTITY_NAME}.vhd`;
@@ -22,6 +23,12 @@ export const FILE_NAME = `${ENTITY_NAME}.vhd`;
 const WORDS = HARDWARE.INSTRUCTION_MEMORY_WORDS;                 // 256
 const LOW_BIT = Math.log2(HARDWARE.PC_INCREMENT);                 // 2: byte address → word index
 const HIGH_BIT = LOW_BIT + Math.log2(WORDS) - 1;                  // 9: 8 bits of index
+
+// Unused words hold a NOP (addi x0, x0, 0 = 0x00000013), not zeros: 0x00000000 is not a valid
+// instruction. A pipelined processor fetches the words after "halt" before flushing them, so they
+// must decode to something harmless. Built from the instruction table: rd, rs1 and imm are all 0.
+const ADDI = findByName("addi");
+const NOP = (ADDI.funct3 << 12) | ADDI.opcode;
 
 export function toVhdl(instructions, { source = null } = {}) {
   const indexWidth = String(instructions.length - 1).length;
@@ -57,7 +64,7 @@ export function toVhdl(instructions, { source = null } = {}) {
     "",
     "    constant ROM : rom_type := (",
     ...romLines,
-    "        others => (others => '0')",
+    `        others => x"${hex(NOP)}" -- nop (addi x0, x0, 0)`,
     "    );",
     "",
     "begin",

@@ -14,9 +14,10 @@ import { decode } from "../../src/decoder/index.js";
 import { HARDWARE } from "../../src/shared/hardware.js";
 
 // Runs until the halt instruction (beq x0, x0, 0: a jump to itself) or until maxSteps.
+// trace (optional array): receives the pc of every executed instruction, in order (halt excluded).
 // Throws on anything a correct compiler never produces (unknown word, pc outside the program,
 // misaligned or out-of-range access): in a test, that is a bug worth seeing.
-export function run(words, { maxSteps = 100_000 } = {}) {
+export function run(words, { maxSteps = 100_000, trace = null } = {}) {
   const registers = new Array(32).fill(0);
   const memory = new Uint8Array(HARDWARE.DATA_MEMORY_BYTES);
   const program = words.map((word) => decode(word));
@@ -28,6 +29,7 @@ export function run(words, { maxSteps = 100_000 } = {}) {
     if (instruction.error) throw new Error(instruction.error);
     if (isHalt(instruction)) return { registers, memory, steps, halted: true };
 
+    trace?.push(pc);
     pc = execute(instruction, pc, registers, memory);
     registers[0] = 0; // x0 always reads 0, writes are ignored
   }
