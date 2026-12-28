@@ -17,9 +17,18 @@ In class we designed a single-cycle RV32I processor in VHDL (Active-HDL). I want
 what that processor does with a real program, instead of only reading waveforms, so I built this
 page around the same design: same 33 instructions, same components, same control signals.
 
+## How I built it
+
+I built this project working with an AI coding assistant (Claude Code). I did the design and
+direction: the architecture (independent modules connected only by the page), the C subset, how
+it maps to our hardware, and the acceptance tests for each stage. The assistant wrote most of the
+code; I reviewed every step, ran the tests and checked the results against the real processor and
+in simulators. That is how, for example, I found that Venus and CPUlator need the data moved away
+from address 0.
+
 ## What it does
 
-1. **Compile:** my own compiler turns a small subset of C into RISC-V assembly.
+1. **Compile:** a compiler written for this project turns a small subset of C into RISC-V assembly.
 2. **Assemble:** the assembler turns each instruction into its 32-bit machine code.
 3. **Decode:** every word is split into its fields (opcode, registers, immediate…).
 4. **Datapath:** click an instruction and the diagram highlights the path it follows through the
@@ -106,7 +115,10 @@ ARM) and verify that the same C program leaves exactly the same values in memory
 - How instructions are encoded in bits, and how sign extension can silently break a result.
 - That RISC-V, MIPS and ARM solve the same problems in different ways (MIPS has no `blt`, ARM
   compares with flags and has strange immediates).
-- JavaScript (I came from Python), and writing tests before trusting my own code.
+- JavaScript (I came from Python), and not trusting any code, mine or generated, until the tests
+  and a manual check agree.
+- How to direct an AI assistant: split the work into small stages with clear inputs and outputs,
+  define how each one is tested, and verify every result before moving on.
 
 More details about the design decisions are in [`docs/DESIGN.md`](docs/DESIGN.md).
 
