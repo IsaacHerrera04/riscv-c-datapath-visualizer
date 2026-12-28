@@ -251,6 +251,7 @@ button.simulator-button .button-note { font-size: 12px; font-weight: 400; color:
 
 .vhdl-actions { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
 .vhdl-actions p { margin: 0 auto 0 0; color: var(--muted); font-size: 13px; }
+.panel-note { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
 .simulator-help { margin: 0 0 10px; font-size: 13px; white-space: pre-line; border-left: 3px solid var(--accent); padding: 6px 10px; }
 button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -261,17 +262,50 @@ button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2p
 .about-card summary::-webkit-details-marker { display: none; }
 .about-card summary::before { content: "▸"; color: var(--muted); transition: transform .15s; }
 .about-card details[open] summary::before { transform: rotate(90deg); }
-.about-grid {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px;
-  margin-top: 14px; font-size: 14px; line-height: 1.55;
+.about-lead { margin: 12px 0 14px; font-size: 17px; }
+
+/* The four steps as small cards joined by arrows (the arrows are drawn by CSS, not text). */
+.about-flow {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px;
 }
-.about-grid h3 { color: var(--text); font-size: 14px; }
-.about-grid p, .about-grid ul, .about-grid ol { margin: 0 0 8px; }
-.about-grid ul, .about-grid ol { padding-left: 20px; display: grid; gap: 4px; }
-.about-grid code { background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; font-size: 13px; }
-@media (max-width: 1000px) {
-  .about-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.about-flow li {
+  position: relative; display: grid; gap: 2px; padding: 10px 14px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm);
 }
+.about-flow li + li::before {
+  content: "→"; position: absolute; left: -22px; top: 50%; transform: translateY(-50%);
+  color: var(--accent); font-weight: 700;
+}
+.about-flow strong { color: var(--accent); font-size: 15px; }
+.about-flow span { color: var(--muted); font-size: 13px; }
+
+.about-footer { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
+/* The chips sit on the right, in a 2 × 2 grid: both chips of a column get the same width
+   (the wider one's), so the four form a clean block. */
+.about-chips {
+  list-style: none; margin: 0 0 0 auto; padding: 0;
+  display: grid; grid-template-columns: repeat(2, auto); gap: 6px; text-align: center;
+}
+.about-chips li {
+  font-size: 12px; color: var(--muted); padding: 3px 10px;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--bg);
+}
+
+/* Narrow screens: 2 × 2 cards, no arrows (they would point across rows). */
+@media (max-width: 700px) {
+  .about-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .about-flow li + li::before { content: none; }
+  .about-chips { margin: 0; display: flex; flex-wrap: wrap; }
+}
+
+/* "Try it" points at ① Compile: a short glow so the eye finds the next button. */
+@keyframes next-step {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 35%, transparent); }
+}
+button.primary.next-step { animation: next-step .8s ease-in-out 3; }
+@media (prefers-reduced-motion: reduce) { button.primary.next-step { animation: none; } }
 
 /* ---------- editor ---------- */
 

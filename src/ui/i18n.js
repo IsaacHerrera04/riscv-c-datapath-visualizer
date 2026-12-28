@@ -22,30 +22,19 @@ const EN = {
   "header.language": "Language",
 
   "about.title": "About this project",
-  "about.what.title": "What is this?",
-  "about.what.body": `<p>A page that follows a C program all the way down to the hardware. It was built for a
-    Computer Architecture course around a <strong>single-cycle RISC-V (RV32I) processor designed in
-    VHDL</strong> (Active-HDL): the same 33 instructions, the same components and the same control
-    signals.</p>
-    <p>The compiler, the assembler and the diagram are written from scratch in JavaScript and run
-    entirely in your browser.</p>`,
-  "about.how.title": "How to use it",
-  "about.how.body": `<li>Write a C program or pick an <strong>Example</strong>.</li>
-    <li><strong>① Compile</strong>: the C becomes RISC-V assembly (<em>Generated assembly</em> tab).</li>
-    <li><strong>② Assemble</strong>: each instruction becomes its 32-bit machine code.</li>
-    <li><strong>Click a row</strong> of the table: the <strong>Datapath</strong> below shows the path that
-      instruction takes and the value of every control signal (use ↑ ↓ to move).</li>
-    <li><strong>③ Generate VHDL</strong>: copy or download the program as an instruction memory and run it
-      on the processor in Active-HDL or ISE.</li>`,
-  "about.notes.title": "Good to know",
-  "about.notes.body": `<li><strong>Assembly</strong> mode skips the compiler: write RISC-V directly.</li>
-    <li>The <strong>Target</strong> selector also compiles to MIPS32 or ARM, as text only: the machine code
-      and the diagram exist only for RISC-V.</li>
-    <li>Supported C: <code>int</code>, <code>short</code>, <code>char</code> (and unsigned), arrays,
-      <code>if</code>, <code>while</code>, <code>for</code>. No <code>*</code>, <code>/</code> or
-      <code>%</code>: the processor has no multiply or divide.</li>
-    <li>Error messages of the compiler and the assembler are in English.</li>
-    <li>The colours of the diagram are explained right above it.</li>`,
+  "about.lead": "Write C and watch it run on a <strong>RISC-V processor</strong>, one step at a time.",
+  "about.flow.c": "your program",
+  "about.flow.asmTitle": "① Assembly",
+  "about.flow.asm": "RISC-V instructions",
+  "about.flow.machineTitle": "② Machine code",
+  "about.flow.machine": "32 bits, field by field",
+  "about.flow.datapathTitle": "Datapath",
+  "about.flow.datapath": "click a row: see its path",
+  "about.try": "Try it",
+  "about.chip.vhdl": "③ VHDL for Active-HDL",
+  "about.chip.targets": "Also MIPS32 and ARM",
+  "about.chip.simulators": "Runs in Venus and CPUlator",
+  "about.chip.hardware": "Same design as our VHDL processor",
 
   "editor.title": "Program",
   "editor.modes": "Input language",
@@ -74,9 +63,8 @@ const EN = {
   "column.hex": "Hex",
   "column.binary": "Binary",
   "column.type": "Type",
-  "empty.c": "Press Compile, then Assemble, to see each instruction as its 32 bits.",
-  "empty.asm": "Press Assemble to see each instruction as its 32 bits.",
-  "empty.compiled": "Press Assemble to turn this assembly into machine code.",
+  "empty.c": "Press ① Compile: each step adds its tab here.",
+  "empty.asm": "Press Assemble to see the machine code here.",
   "empty.riscvOnly": "Machine code and datapath exist only for RISC-V.",
   "empty.errors": "Fix the errors to continue.",
   "vhdl.note": "Instruction memory with this program loaded, for Active-HDL or ISE.",
@@ -133,30 +121,19 @@ const ES = {
   "header.language": "Idioma",
 
   "about.title": "Acerca de este proyecto",
-  "about.what.title": "¿Qué es esto?",
-  "about.what.body": `<p>Una página que sigue un programa en C hasta llegar al hardware. Se hizo para un curso de
-    Arquitectura de Computadoras, alrededor de un <strong>procesador RISC-V (RV32I) monociclo diseñado en
-    VHDL</strong> (Active-HDL): las mismas 33 instrucciones, los mismos componentes y las mismas señales
-    de control.</p>
-    <p>El compilador, el ensamblador y el diagrama están escritos desde cero en JavaScript y se ejecutan
-    completamente en tu navegador.</p>`,
-  "about.how.title": "Cómo se usa",
-  "about.how.body": `<li>Escribe un programa en C o elige un <strong>Ejemplo</strong>.</li>
-    <li><strong>① Compilar</strong>: el C se convierte en ensamblador RISC-V (pestaña <em>Ensamblador generado</em>).</li>
-    <li><strong>② Ensamblar</strong>: cada instrucción se convierte en su código máquina de 32 bits.</li>
-    <li><strong>Haz clic en una fila</strong> de la tabla: el <strong>camino de datos</strong> de abajo muestra
-      el recorrido de esa instrucción y el valor de cada señal de control (muévete con ↑ ↓).</li>
-    <li><strong>③ Generar VHDL</strong>: copia o descarga el programa como memoria de instrucciones y
-      ejecútalo en el procesador en Active-HDL o ISE.</li>`,
-  "about.notes.title": "Para tener en cuenta",
-  "about.notes.body": `<li>El modo <strong>Ensamblador</strong> se salta el compilador: escribe RISC-V directamente.</li>
-    <li>El selector de <strong>Arquitectura</strong> también compila a MIPS32 o ARM, solo como texto: el
-      código máquina y el diagrama existen solo para RISC-V.</li>
-    <li>C soportado: <code>int</code>, <code>short</code>, <code>char</code> (y unsigned), arreglos,
-      <code>if</code>, <code>while</code>, <code>for</code>. Sin <code>*</code>, <code>/</code> ni
-      <code>%</code>: el procesador no multiplica ni divide.</li>
-    <li>Los mensajes de error del compilador y del ensamblador están en inglés.</li>
-    <li>Los colores del diagrama se explican justo arriba de él.</li>`,
+  "about.lead": "Escribe C y mira cómo se ejecuta en un <strong>procesador RISC-V</strong>, paso a paso.",
+  "about.flow.c": "tu programa",
+  "about.flow.asmTitle": "① Ensamblador",
+  "about.flow.asm": "instrucciones RISC-V",
+  "about.flow.machineTitle": "② Código máquina",
+  "about.flow.machine": "32 bits, campo por campo",
+  "about.flow.datapathTitle": "Camino de datos",
+  "about.flow.datapath": "clic en una fila: ve su recorrido",
+  "about.try": "Pruébalo",
+  "about.chip.vhdl": "③ VHDL para Active-HDL",
+  "about.chip.targets": "También MIPS32 y ARM",
+  "about.chip.simulators": "Corre en Venus y CPUlator",
+  "about.chip.hardware": "Mismo diseño que nuestro procesador en VHDL",
 
   "editor.title": "Programa",
   "editor.modes": "Lenguaje de entrada",
@@ -185,9 +162,8 @@ const ES = {
   "column.hex": "Hex",
   "column.binary": "Binario",
   "column.type": "Tipo",
-  "empty.c": "Presiona Compilar y luego Ensamblar para ver cada instrucción como sus 32 bits.",
-  "empty.asm": "Presiona Ensamblar para ver cada instrucción como sus 32 bits.",
-  "empty.compiled": "Presiona Ensamblar para convertir este ensamblador en código máquina.",
+  "empty.c": "Presiona ① Compilar: cada paso agrega su pestaña aquí.",
+  "empty.asm": "Presiona Ensamblar para ver aquí el código máquina.",
   "empty.riscvOnly": "El código máquina y el camino de datos existen solo para RISC-V.",
   "empty.errors": "Corrige los errores para continuar.",
   "vhdl.note": "Memoria de instrucciones con este programa cargado, para Active-HDL o ISE.",

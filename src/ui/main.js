@@ -132,8 +132,6 @@ async function setMode(mode, example = null) {
     button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
   }
   $("target-field").hidden = mode !== "c"; // assembly is already RISC-V
-  $("tab-asm").hidden = mode !== "c"; // only C produces a generated assembly
-  if (mode !== "c") showTab("machine");
   resetOutput();
 
   fillExamples();
@@ -142,6 +140,23 @@ async function setMode(mode, example = null) {
   else if (state.drafts[mode] === "") await loadExample(examplesFor(mode)[0]);
   else setSource(state.drafts[mode]);
 }
+
+// ---------- About: "Try it" ----------
+
+// The example a first-time visitor should start with (the first C example: Sum of an array).
+const TRY_IT_EXAMPLE = examplesFor("c")[0];
+
+// Loads that example in C mode and points at ① Compile: the visitor does the steps,
+// so each button shows what it adds (a short glow marks where to click).
+$("try-it").addEventListener("click", async () => {
+  await setMode("c", TRY_IT_EXAMPLE);
+  const compile = $("compile");
+  compile.scrollIntoView({ behavior: "smooth", block: "center" });
+  compile.focus({ preventScroll: true });
+  compile.classList.remove("next-step");
+  void compile.offsetWidth; // restart the animation if it was already running
+  compile.classList.add("next-step");
+});
 
 // ---------- examples ----------
 
@@ -219,11 +234,13 @@ $("compile").addEventListener("click", compileStep);
 $("assemble").addEventListener("click", assembleStep);
 $("generate-vhdl").addEventListener("click", showVhdl);
 
-// Ctrl + Enter does the next step: Compile if there is nothing compiled yet, otherwise Assemble.
+// Ctrl + Enter does the next step: Compile if there is nothing compiled yet, then Assemble,
+// then Generate VHDL.
 document.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
     event.preventDefault();
     if (state.mode === "c" && state.compiledAsm === null) compileStep();
+    else if (state.vhdlReady && $("tab-vhdl").hidden) showVhdl();
     else assembleStep();
   }
 });
@@ -241,14 +258,13 @@ function compileStep() {
   clearOutput();
   $("asm-output").textContent = compiled.asm;
   showSimulatorButton(forSimulator(compiled.asm, target));
-  showTab("asm");
+  revealTab("asm");
+  // MIPS32 / ARM: compile only, there is no assembler, decoder or datapath for them
+  $("riscv-only").hidden = target === DEFAULT_TARGET;
   if (target === DEFAULT_TARGET) {
     state.compiledAsm = compiled.asm;
-    setText($("program-empty"), "empty.compiled");
     setStatus("status.compiled");
   } else {
-    // MIPS32 / ARM: compile only, there is no assembler, decoder or datapath for them
-    setText($("program-empty"), "empty.riscvOnly");
     const { label } = TARGETS.find(({ id }) => id === target);
     setStatus("status.compileOnly", label);
   }
@@ -289,11 +305,11 @@ function updateButtons() {
   $("generate-vhdl").disabled = !state.vhdlReady; // only for the program of the current text
 }
 
-// Step 3: the VHDL file is already built by Assemble (showProgram); this button opens its tab and
+// Step 3: the VHDL file is already built by Assemble (showProgram); this button adds its tab and
 // brings the Output card into view (on a narrow screen it sits below the editor).
 function showVhdl() {
   if (!state.vhdlReady) return;
-  showTab("vhdl");
+  revealTab("vhdl");
   $("tab-vhdl").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
@@ -328,7 +344,7 @@ function showErrors(errors, origin) {
     }
     return item;
   }));
-  setText($("program-empty"), "empty.errors");
+  setText($("output-empty"), "empty.errors");
   setStatus("status.errors", errors.length);
 }
 
@@ -348,15 +364,15 @@ function clearOutput({ keepAssembly = false } = {}) {
   $("errors").hidden = true;
   $("program-rows").replaceChildren();
   $("program-wrap").hidden = true;
-  $("program-empty").hidden = false;
-  setText($("program-empty"), state.mode === "c" ? "empty.c" : "empty.asm");
+  setText($("output-empty"), state.mode === "c" ? "empty.c" : "empty.asm");
   if (!keepAssembly) {
     $("asm-output").textContent = "";
     showSimulatorButton(null);
+    hideTab("asm");
   }
-  // The VHDL belongs to an assembled program: hide it until there is a new one.
-  if (!$("panel-vhdl").hidden) showTab("machine");
-  $("tab-vhdl").hidden = true;
+  // Machine code and VHDL belong to an assembled program: their tabs wait for a new one.
+  hideTab("machine");
+  hideTab("vhdl");
   $("vhdl-output").textContent = "";
   state.vhdlReady = false;
   $("generate-vhdl").disabled = true;
@@ -369,13 +385,12 @@ function clearOutput({ keepAssembly = false } = {}) {
 
 function showProgram(rows, cSource) {
   clearOutput({ keepAssembly: true });
-  showTab("machine");
   state.rows = rows;
   $("program-rows").replaceChildren(...rows.map(rowElement));
-  $("program-empty").hidden = true;
   $("program-wrap").hidden = false;
+  revealTab("machine");
+  // The VHDL is built now, but its tab appears only with ③ Generate VHDL.
   $("vhdl-output").textContent = toVhdl(rows, { source: cSource }); // rows carry word, label, text
-  $("tab-vhdl").hidden = false;
   state.vhdlReady = true;
   $("generate-vhdl").disabled = false;
   setStatus("status.program", rows.length, rows.length * HARDWARE.PC_INCREMENT);
@@ -534,11 +549,29 @@ $("tab-machine").addEventListener("click", () => showTab("machine"));
 $("tab-asm").addEventListener("click", () => showTab("asm"));
 $("tab-vhdl").addEventListener("click", () => showTab("vhdl"));
 
+// Tabs in the order the steps add them. Before ① Compile there is no tab, only a short message.
+const TABS = ["asm", "machine", "vhdl"];
+
+// Shows one tab's panel (name = null: no panel, the empty message instead).
 function showTab(name) {
-  for (const tab of ["machine", "asm", "vhdl"]) {
+  for (const tab of TABS) {
     $(`tab-${tab}`).setAttribute("aria-selected", String(tab === name));
     $(`panel-${tab}`).hidden = tab !== name;
   }
+  $("output-empty").hidden = name !== null;
+}
+
+// A step produced this tab's content: the tab appears and opens.
+function revealTab(name) {
+  $(`tab-${name}`).hidden = false;
+  showTab(name);
+}
+
+// The content is gone: the tab disappears. If it was open, the last tab still visible opens.
+function hideTab(name) {
+  const wasOpen = !$(`panel-${name}`).hidden;
+  $(`tab-${name}`).hidden = true;
+  if (wasOpen) showTab(TABS.findLast((tab) => !$(`tab-${tab}`).hidden) ?? null);
 }
 
 function setStatus(key, ...values) {
@@ -636,7 +669,7 @@ const steps = params.has("row") ? 2 : Number(params.get("steps") ?? 0);
 if (steps >= 1 && state.mode === "c") compileStep();
 if (steps >= 2) assembleStep();
 if (params.has("row")) selectRow(Number(params.get("row")));
-if (params.get("tab") === "vhdl" && !$("tab-vhdl").hidden) showTab("vhdl");
+if (params.get("tab") === "vhdl") showVhdl();
 if (params.has("neon")) {
   $("neon").checked = true;
   svg.classList.add("neon");

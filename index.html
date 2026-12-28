@@ -31,19 +31,22 @@
     <section class="card about-card" aria-label="About this project" data-i18n-label="about.title">
       <details open>
         <summary><h2 data-i18n="about.title">About this project</h2></summary>
-        <div class="about-grid">
-          <div>
-            <h3 data-i18n="about.what.title">What is this?</h3>
-            <div data-i18n-html="about.what.body"></div>
-          </div>
-          <div>
-            <h3 data-i18n="about.how.title">How to use it</h3>
-            <ol data-i18n-html="about.how.body"></ol>
-          </div>
-          <div>
-            <h3 data-i18n="about.notes.title">Good to know</h3>
-            <ul data-i18n-html="about.notes.body"></ul>
-          </div>
+        <p class="about-lead" data-i18n-html="about.lead">Write C and watch it run on a <strong>RISC-V processor</strong>, one step at a time.</p>
+        <!-- The pipeline of the page; the numbers match the buttons of the Program card. -->
+        <ol class="about-flow">
+          <li><strong>C</strong><span data-i18n="about.flow.c">your program</span></li>
+          <li><strong data-i18n="about.flow.asmTitle">① Assembly</strong><span data-i18n="about.flow.asm">RISC-V instructions</span></li>
+          <li><strong data-i18n="about.flow.machineTitle">② Machine code</strong><span data-i18n="about.flow.machine">32 bits, field by field</span></li>
+          <li><strong data-i18n="about.flow.datapathTitle">Datapath</strong><span data-i18n="about.flow.datapath">click a row: see its path</span></li>
+        </ol>
+        <div class="about-footer">
+          <button type="button" class="primary" id="try-it" data-i18n="about.try">Try it</button>
+          <ul class="about-chips">
+            <li data-i18n="about.chip.vhdl">③ VHDL for Active-HDL</li>
+            <li data-i18n="about.chip.targets">Also MIPS32 and ARM</li>
+            <li data-i18n="about.chip.simulators">Runs in Venus and CPUlator</li>
+            <li data-i18n="about.chip.hardware">Same design as our VHDL processor</li>
+          </ul>
         </div>
       </details>
     </section>
@@ -89,19 +92,20 @@
       </div>
     </section>
 
-    <!-- Output: the program as machine code (and the generated assembly in C mode) -->
+    <!-- Output: one tab per step, added by its button (① assembly, ② machine code, ③ VHDL) -->
     <section class="card output-card" aria-labelledby="output-title">
       <div class="card-head">
         <h2 id="output-title" data-i18n="output.title">Output</h2>
         <div class="tabs" role="tablist" aria-label="Output views" data-i18n-label="output.tabs">
-          <button type="button" role="tab" id="tab-asm" aria-controls="panel-asm" aria-selected="false" data-i18n="tab.asm">Generated assembly</button>
-          <button type="button" role="tab" id="tab-machine" aria-controls="panel-machine" aria-selected="true" data-i18n="tab.machine">Machine code</button>
+          <button type="button" role="tab" id="tab-asm" aria-controls="panel-asm" aria-selected="false" data-i18n="tab.asm" hidden>Generated assembly</button>
+          <button type="button" role="tab" id="tab-machine" aria-controls="panel-machine" aria-selected="false" data-i18n="tab.machine" hidden>Machine code</button>
           <button type="button" role="tab" id="tab-vhdl" aria-controls="panel-vhdl" aria-selected="false" hidden>VHDL</button>
         </div>
       </div>
 
-      <div class="tab-panel" id="panel-machine" role="tabpanel" aria-labelledby="tab-machine">
-        <p class="empty" id="program-empty">Compile a program to see each instruction as its 32 bits.</p>
+      <p class="empty" id="output-empty">Press ① Compile: each step adds its tab here.</p>
+
+      <div class="tab-panel" id="panel-machine" role="tabpanel" aria-labelledby="tab-machine" hidden>
         <div class="table-wrap" id="program-wrap" hidden>
           <table class="program-table">
             <thead>
@@ -121,6 +125,7 @@
           </button>
         </div>
         <p class="simulator-help" id="simulator-help" hidden></p>
+        <p class="panel-note" id="riscv-only" data-i18n="empty.riscvOnly" hidden>Machine code and datapath exist only for RISC-V.</p>
         <pre class="asm-output" id="asm-output"></pre>
       </div>
 
